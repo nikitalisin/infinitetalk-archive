@@ -1,0 +1,182 @@
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir models/wan/Wan2.1-T2V-14B --exclude "diffusion_pytorch_model*" "models_t5*"
+
+
+
+Wan2_1-T2V-1_3B_bf16.safetensors
+
+
+[model] type = 'wan' ckpt_path = 'models/wan/Wan2.1-T2V-1.3B' transformer_path = 'models/wan/Wan2_1-T2V-1_3B_bf16.safetensors' llm_path = 'models/wan/umt5-xxl-enc-fp8_e4m3fn.safetensors' dtype = 'bfloat16' # Optional: use fp8 for transformer when training LoRA #transformer_dtype = 'float8' timestep_sample_method = 'logit_normal'
+
+
+python - <<'EOF'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    repo_id="Wan-AI/Wan2.1-T2V-14B",
+    local_dir="models/wan/Wan2.1-T2V-14B",
+    local_dir_use_symlinks=False,
+    ignore_patterns=[
+        "diffusion_pytorch_model*",
+        "models_t5*"
+    ]
+)
+EOF
+
+
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan_14b_min_vram.toml
+
+conda activate diffusion-pipe
+
+export SAGE_ATTENTION=1
+python main.py --listen
+
+
+python -c "import triton"
+
+
+
+
+
+(base) nikitalisin@DESKTOP-GQPP2EB:~$ cd comfyui
+(base) nikitalisin@DESKTOP-GQPP2EB:~/comfyui$ cd ComfyUI
+(base) nikitalisin@DESKTOP-GQPP2EB:~/comfyui/ComfyUI$ conda activate sage310
+(sage310) nikitalisin@DESKTOP-GQPP2EB:~/comfyui/ComfyUI$ python main.py
+[START] Security scan
+[ComfyUI-Manager] Using `uv` as Python module for pip operations.
+Using Python 3.10.19 environment at: /home/nikitalisin/miniconda3/envs/sage310
+[DONE] Security scan
+## ComfyUI-Manager: installing dependencies done.
+** ComfyUI startup time: 2026-02-18 22:27:59.890
+** Platform: Linux
+** Python version: 3.10.19 (main, Oct 21 2025, 16:43:05) [GCC 11.2.0]
+** Python executable: /home/nikitalisin/miniconda3/envs/sage310/bin/python
+** ComfyUI Path: /home/nikitalisin/comfyui/ComfyUI
+** ComfyUI Base Folder Path: /home/nikitalisin/comfyui/ComfyUI
+** User directory: /home/nikitalisin/comfyui/ComfyUI/user
+** ComfyUI-Manager config path: /home/nikitalisin/comfyui/ComfyUI/user/__manager/config.ini
+** Log path: /home/nikitalisin/comfyui/ComfyUI/user/comfyui.log
+Using Python 3.10.19 environment at: /home/nikitalisin/miniconda3/envs/sage310
+Using Python 3.10.19 environment at: /home/nikitalisin/miniconda3/envs/sage310
+[ComfyUI-Manager] PyTorch is not installed
+
+Prestartup times for custom nodes:
+   0.5 seconds: /home/nikitalisin/comfyui/ComfyUI/custom_nodes/comfyui-manager
+
+WARNING: You need pytorch with cu130 or higher to use optimized CUDA operations.
+Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8']}
+Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'scaled_mm_nvfp4']}
+Found comfy_kitchen backend cuda: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8']}
+Checkpoint files will always be loaded safely.
+Total VRAM 24575 MB, total RAM 60272 MB
+pytorch version: 2.7.0.dev20250310+cu124
+Set vram state to: NORMAL_VRAM
+Device: cuda:0 NVIDIA GeForce RTX 3090 : cudaMallocAsync
+Using async weight offloading with 2 streams
+Enabled pinned memory 57258.0
+Using pytorch attention
+torchaudio missing, ACE model will be broken
+Python version: 3.10.19 (main, Oct 21 2025, 16:43:05) [GCC 11.2.0]
+ComfyUI version: 0.14.0
+ComfyUI frontend version: 1.38.14
+[Prompt Server] web root: /home/nikitalisin/miniconda3/envs/sage310/lib/python3.10/site-packages/comfyui_frontend_package/static
+### Loading: ComfyUI-Manager (V3.39.2)
+[ComfyUI-Manager] network_mode: public
+[ComfyUI-Manager] ComfyUI per-queue preview override detected (PR #11261). Manager's preview method feature is disabled. Use ComfyUI's --preview-method CLI option or 'Settings > Execution > Live preview method'.
+### ComfyUI Version: v0.14.0 | Released on '2026-02-17'
+WanVideoWrapper WARNING: FantasyPortrait nodes not available: No module named 'onnx'
+[ColorMNet] Initializing...
+[ColorMNet] Installing missing dependencies: progressbar2
+[ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/alter-list.json
+[ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/model-list.json
+[ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/github-stats.json
+[ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/extension-node-map.json
+[ComfyUI-Manager] default cache updated: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json
+[ColorMNet] Dependencies installed successfully
+[ColorMNet] py-thin-plate-spline not found, installing...
+[ColorMNet] Installing py-thin-plate-spline...
+  Running command git clone --filter=blob:none --quiet https://github.com/cheind/py-thin-plate-spline.git /tmp/pip-req-build-u2a57zup
+FETCH ComfyRegistry Data: 5/126
+FETCH ComfyRegistry Data: 10/126
+FETCH ComfyRegistry Data: 15/126
+Cannot connect to comfyregistry.
+FETCH DATA from: https://raw.githubusercontent.com/ltdrdata/ComfyUI-Manager/main/custom-node-list.json [DONE]
+[ComfyUI-Manager] All startup tasks have been completed.
+WARNING: Connection timed out while downloading.
+WARNING: Attempting to resume incomplete download (517.7 MB/706.8 MB, attempt 1)
+
+
+❤ Примерами своих генераций вы можете поделиться в нашем уютном чатике @neuro_smoking
+
+#nanobanana@dailyprompts
+
+
+
+ПОЧУВСТВУЙ СЕБЯ... МАФИОЗИ 
+
+Скорее, пробуйте этот промт и присоединяйтесь к банде Мафии за пару кликов 🔥
+
+⚪️КАК ПОВТОРИТЬ? ⚪️
+
+-> Копируем промт
+-> Открываем @neuroavatarbot (https://t.me/NeuroAvatarBot)
+
+Create a hyper-realistic, cinematic portrait of me (use uploaded face) as a modern mafia boss. I’m sitting in a luxury black car, wearing a black suit and tinted aviator sunglasses, smoking a thick cigar. Cold, fearless expression. Background: moody sky + blurred city/street for noir feel. Cool tones, high contrast. Sharp details on face & smoke. Style: 8K, movie-poster quality, shallow depth of field 1:1
+
+-> Нажимаем на 📎 и добавляем свое фото
+
++ Выбираем
+NanoBanana pro ✨
+
+-> Жмем «генерировать»
+
+____
+
+Нам очень интересно посмотреть, что у вас получится — поделитесь в комментах к этому посту! https://t.me/NeuroAvatarChat/7
+
+если возникли сложности: пишите нам на @NeuroAvatar_supportBot, мы поможем
+
+
+
+
+Не удалось выполнить запрос.
+Вывод запроса не прошел проверку:
+MediaPipeFaceMeshToSEGS:
+- Значение 0 меньше минимального значения 10: crop_min_size
+- Значение 0 меньше минимального значения 1: drop_size
+WanVideoSampler:
+- Значение отсутствует в списке: scheduler: '1' отсутствует в (списке длиной 21)
+- Не удалось преобразовать входное значение в значение INT: steps, Euler, недопустимый литерал для int() с базой 10: 'Euler'
+
+Вывод команд не прошел проверку:
+WanVideoSampler:
+- Значение отсутствует в списке: scheduler: '1' отсутствует в (списке длиной 21)
+- Не удалось преобразовать входное значение в значение INT: steps, Euler, недопустимый литерал для int() с базой 10: 'Euler'
+
+CLIPTextEncode
+CLIPTextEncode.encode() отсутствует 1 обязательный позиционный аргумент: «clip»
+
+
+MediaPipeFaceMeshToSEGS
+OpenCV(4.13.0) /io/opencv/modules/core/src/arithm.cpp:2063: error: (-209:Sizes of input arguments do not match) The lower boundary is neither an array of the same size and same type as src, nor a scalar in function 'inRange'
+
+
+This workflow uses custom nodes you haven't installed yet.
+
+SEGSToMaskList
+Install these nodes to run this workflow, or replace them with installed alternatives. Missing nodes are highlighted in red on the canvas.
+
+
+не успел применить 
+https://github.com/ltdrdata/ComfyUI-Impact-Pack/issues/164
+
+
+
+
+
+Ячейка 2 (Install) — добавил pip install segment-geospatial[samgeo3] в конец
+Ячейка 4 (Download Models) — добавил SAM3 HF токен + login()
+Ячейка 7 (markdown) — было "Points Editor" → стало "SAM3 Face Tracking"
+Ячейка 8 (code) — было Points Editor виджет → стало SAM3 face tracking код
+Ячейка 10 (Generate) — убрал _points_result, убрал патч ноды 258, добавил удаление нод 243/244/258 и загрузку SAM3 масок через VHS_LoadImages + ImageToMask

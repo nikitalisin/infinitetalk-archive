@@ -1,0 +1,96 @@
+diff --git a/multitalk/multitalk_loop.py b/multitalk/multitalk_loop.py
+index da55264..f681c6b 100644
+--- a/multitalk/multitalk_loop.py
++++ b/multitalk/multitalk_loop.py
+@@ -28,6 +28,39 @@ script_directory = os.path.dirname(os.path.abspath(__file__))
+ #                     каждое окно стартует от чистого оригинала. Требует samples (v2v).
+ MOTION_FRAME_SOURCE = os.environ.get("IT_MOTION_SOURCE", "generated")
+ 
++DROP_FRAMES_FILE = os.path.expanduser("~/.it_drop_frames")
++
++
++def resolve_drop_frames(default=0):
++    """Сколько кадров резать с ХВОСТА окна перед сшивкой.
++
++    Зачем: модель "приземляет" клип к концу окна — на панораме замер
++    phaseCorrelate показал падение скорости проезда с 1.4 до 0.86 px/кадр
++    на последних кадрах, дальше следующее окно стартует на правильной
++    скорости => рывок на стыке. Хвост режется, стык склеивается по кадрам,
++    которые ещё двигались нормально.
++
++    Апстрим умеет это только для skyreelsv3; арифметика цикла (шаг окна,
++    сдвиг audio_start_idx) drop_frames уже учитывает.
++
++    IT_DROP_FRAMES в окружении или файл ~/.it_drop_frames — файл читается на
++    каждом вызове, значение можно менять между прогонами без рестарта ComfyUI.
++    0 = стоковое поведение.
++    """
++    raw = os.environ.get("IT_DROP_FRAMES")
++    if raw is None:
++        try:
++            with open(DROP_FRAMES_FILE) as fh:
++                raw = fh.read().strip()
++        except OSError:
++            raw = None
++    try:
++        return int(raw) if raw else default
++    except ValueError:
++        log.warning(f"IT_DROP_FRAMES: не число ({raw!r}), беру {default}")
++        return default
++
++
+ device = mm.get_torch_device()
+ offload_device = mm.unet_offload_device()
+ 
+@@ -63,7 +96,10 @@ def multitalk_loop(self, **kwargs):
+         keyframe_index = 0
+         reference_video = image_embeds.get("reference_video", None)
+     log.info(f"Multitalk mode: {mode}")
+-    drop_frames = image_embeds.get("drop_frames", 0)
++    drop_frames = resolve_drop_frames(image_embeds.get("drop_frames", 0))
++    if drop_frames > 0:
++        log.info(f"drop_frames={drop_frames}: режу хвост каждого окна, шаг окна станет "
++                 f"{image_embeds.get('frame_window_size', 81)} - {image_embeds.get('motion_frame', 25)} - {drop_frames}")
+     cond_frame = None
+     offload = image_embeds.get("force_offload", False)
+     offloaded = False
+@@ -75,6 +111,17 @@ def multitalk_loop(self, **kwargs):
+         clip_embeds = clip_embeds.to(dtype)
+     colormatch = image_embeds.get("colormatch", "disabled")
+     motion_frame = image_embeds.get("motion_frame", 25)
++    if drop_frames > 0:
++        # шаг окна должен делиться на 4: латент сжат по времени вчетверо, и окно
++        # исходника (input_samples) двигается латентными кадрами. Некратный шаг
++        # уводил бы видео от звука на остаток каждое окно.
++        snapped = drop_frames
++        while snapped > 0 and (frame_num - motion_frame - snapped) % 4:
++            snapped -= 1
++        if snapped != drop_frames:
++            log.warning(f"drop_frames={drop_frames} даёт шаг {frame_num - motion_frame - drop_frames}, "
++                        f"не кратный 4 — беру {snapped} (шаг {frame_num - motion_frame - snapped})")
++            drop_frames = snapped
+     target_w = image_embeds.get("target_w", None)
+     target_h = image_embeds.get("target_h", None)
+     original_images = image_embeds.get("multitalk_start_image", None)
+@@ -265,7 +312,9 @@ def multitalk_loop(self, **kwargs):
+             latent_start_idx = 0
+             latent_end_idx = noise.shape[1]
+         else:
+-            new_frames_per_iteration = frame_num - motion_frame
++            # -drop_frames: хвост окна выбрасывается, значит и окно исходника
++            # должно ехать на столько же, иначе картинка убегает от звука
++            new_frames_per_iteration = frame_num - motion_frame - drop_frames
+             new_latent_frames_per_iteration = ((new_frames_per_iteration - 1) // 4 + 1)
+             latent_start_idx = iteration_count * new_latent_frames_per_iteration
+             latent_end_idx = latent_start_idx + noise.shape[1]
+@@ -549,7 +598,9 @@ def multitalk_loop(self, **kwargs):
+         sampling_pbar.close()
+ 
+         # crop drop_frames from end if enabled
+-        if mode == "skyreelsv3" and drop_frames > 0 and not arrive_last_frame:
++        # (мод-гейт на skyreelsv3 снят: на infinitetalk хвост окна тормозит так же,
++        #  см. resolve_drop_frames. При drop_frames=0 поведение стоковое.)
++        if drop_frames > 0 and not arrive_last_frame:
+             videos = videos[:, :-drop_frames]
+ 
+         # optional color correction (less relevant for InfiniteTalk)

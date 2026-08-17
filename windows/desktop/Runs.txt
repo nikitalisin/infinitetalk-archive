@@ -1,0 +1,999 @@
+
+MxGame2021.exe -culture=ru-us
+E:\Games\MX vs ATV Legends  Daytona Supercross Track Pack>MxGame2021.exe -culture=ru-us
+
+
+Продаю мотоцикл KTM Duke 390, покупал себе как первый мотоцикл год назад, на мотоцикле не падал, недавно поменял масло в двигателе, в комплекте предоставлю накладки на ручки, так же подарю набор для чистки и смазки цепи, шлем, 
+
+мотоцикл обслужен на ходу и готов к эксплуатации, резину на заднем колесе менял 500 км назад. передние колодки скоро нужно будет менять. 
+
+
+ похоже получилось, сейчас отправлю клиенту на проверку и надо с другими видео попробывать, дай мне
+код по которому ты делал
+
+● import cv2, numpy as np, glob, os
+
+  # === НАСТРОЙКИ ===
+  it_path    =
+  r'C:/Users/NikitaLisin/Downloads/WanVideo2_1_InfiniteTalk_00001_p84-audio_jphbr_1774938821.mp4'
+  bg_path    = r'C:/Users/NikitaLisin/Downloads/inf)input_1.mp4'
+  masks_dir  = r'C:/Users/NikitaLisin/Downloads/sam3_masks (1)'
+  out_path   = r'C:/Users/NikitaLisin/Downloads/composited_output.mp4'
+  # =================
+
+  mask_files = sorted(glob.glob(os.path.join(masks_dir, '*.png')))
+
+  it_cap = cv2.VideoCapture(it_path)
+  bg_cap = cv2.VideoCapture(bg_path)
+
+  # Загружаем фон
+  bg_frames = []
+  while True:
+      ret, f = bg_cap.read()
+      if not ret: break
+      bg_frames.append(f)
+  bg_cap.release()
+
+  total = len(bg_frames)  # длина = фон (не зацикливаем)
+  w = int(it_cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+  h = int(it_cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+  fps = it_cap.get(cv2.CAP_PROP_FPS)
+
+  out = cv2.VideoWriter(out_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
+  kernel = np.ones((15, 15), np.uint8)
+
+  for i in range(total):
+      ret, person = it_cap.read()
+      if not ret: break
+
+      mask = cv2.imread(mask_files[i], cv2.IMREAD_GRAYSCALE)
+      _, mask_bin = cv2.threshold(mask, 127, 255, cv2.THRESH_BINARY)
+
+      # Удаляем оригинального человека из фона (inpainting)
+      mask_dilated = cv2.dilate(mask_bin, kernel, iterations=1)
+      bg_clean = cv2.inpaint(bg_frames[i], mask_dilated, inpaintRadius=10, flags=cv2.INPAINT_TELEA)
+
+      # Накладываем InfiniteTalk человека с растушёвкой краёв
+      mask_blur = cv2.GaussianBlur(mask_bin.astype(np.float32), (21, 21), 0) / 255.0
+      alpha3 = np.stack([mask_blur] * 3, axis=2)
+
+      composited = (person.astype(np.float32) * alpha3 +
+                    bg_clean.astype(np.float32) * (1 - alpha3)).astype(np.uint8)
+      out.write(composited)
+
+      if i % 30 == 0:
+          print(f'Frame {i}/{total}')
+
+  it_cap.release()
+  out.release()
+  print('Done:', out_path)
+
+  Для нового видео меняй только 4 переменные сверху:
+  - it_path — InfiniteTalk видео
+  - bg_path — фоновое видео
+  - masks_dir — папка с масками силуэта
+  - out_path — куда сохранить результат
+
+
+Файл создан: C:\Users\NikitaLisin\Downloads\composite_video.py
+
+  Запуск: py composite_video.py
+
+
+Отчёт по проекту: замена головы на видео
+
+  ---
+  Задача
+  Заменить лицо человека на видео на AI-анимированную говорящую версию (InfiniteTalk), сохранив
+  естественный фон.
+
+  Что было сделано
+
+  1. Исходные материалы:
+    - Оригинальное видео с человеком в офисе
+    - AI-видео с анимированным говорящим лицом (InfiniteTalk)
+    - Покадровые маски силуэта человека (SAM3)
+  2. Удаление оригинального человека из фона — с помощью масок алгоритм inpainting заполнил область
+  человека фоновым контентом, убрав его из кадра.
+  3. Наложение AI-человека — анимированный говорящий человек из InfiniteTalk наложен поверх чистого
+  фона. Края маски растушёваны для плавного перехода.
+  4. Результат — финальное видео, где человек говорит с AI-анимированным лицом на оригинальном фоне
+  без видимых артефактов.
+
+  Инструменты: Python, OpenCV, InfiniteTalk, SAM3
+
+  Файл для запуска: composite_video.py — скрипт принимает любое InfiniteTalk видео, фоновое видео и
+  папку с масками.
+
+
+
+  1. Путь к видео.
+  2. Bbox целевого человека (или скриншот первого кадра — я скажу примерные координаты).
+  3. Путь к аудио.
+  4. Длительность аудио в секундах.
+
+
+ это первое что ты просил
+    1. Путь к видео.
+    2. Bbox целевого человека (или скриншот первого кадра — я скажу примерные координаты).
+    3. Путь к аудио.
+    4. Длительность аудио в секундах. все норм? C:\Users\NikitaLisin\Documents\6278035-uhd_3840_2160_25fps.mp4C:\Users\Ni
+  kitaLisin\Downloads\6278035-uhd_3840_2160_25fps.00_00_00_00.Still001.pngC:\Users\NikitaLisin\Documents\sound.mp3 4
+  секунды
+
+  Listed 1 directory (ctrl+o to expand)
+
+● Bash(command -v ffprobe && ffprobe -v error -show_entries stream=width,height,codec_name,r_frame_rate,duration -of
+      default=noprint_wrappers=1 "/mnt/c/Users/NikitaLis…)
+  ⎿  Error: Exit code 127
+     ---
+     /bin/bash: line 1: ffprobe: command not found
+
+  Read 1 file (ctrl+o to expand)
+
+● Видео и фото изучил. Это 2 спикера в кадре в чёткой левой/правой компоновке: слева тёмнокожая девушка, справа парень.
+
+  Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+● Файлы все на месте. Видео — UHD 3840×2160. Нужно ещё кое-что уточнить и подготовить.
+
+● Bash(command -v ffmpeg && ffmpeg -version 2>&1 | head -1)
+  ⎿  Error: Exit code 1
+
+● Bash(which python3 && python3 -c "import wave, struct" 2>&1)
+  ⎿  /home/nikitalisin/miniconda3/bin/python3
+
+● Bash(python3 -c "
+      import wave, struct…)
+  ⎿  OK, silence.wav written
+     size: 192044 bytes
+
+● Тишину сделал — C:\Users\NikitaLisin\Documents\silence.wav (6 секунд, моно 16kHz).
+
+  Теперь нужно решить кто говорит — слева чёрнокожая девушка, справа парень. Аудио sound.mp3 чьё? Чтоб я в JSON правильно
+  прописал bbox под person1 (целевого).
+
+  Пока готовлю обе JSON-ки на выбор. Видео 3840×2160, разделение чисто по центру:
+  - Левая половина (девушка): bbox [0, 0, 2160, 1920] (строки/столбцы)
+  - Правая половина (парень): bbox [0, 1920, 2160, 3840]
+
+● Write(/mnt/c/Users/NikitaLisin/Documents/infinitetalk_target_left_woman.json)
+  ⎿  Wrote 13 lines to ../../mnt/c/Users/NikitaLisin/Documents/infinitetalk_target_left_woman.json
+       2     "prompt": "A close-up shot of a young Black woman with curly hair on the left and a young Caucasian ma
+         n with curly hair and a light beard on the right, both looking directly at the camera in a soft warm light
+         . The woman is speaking, her lips moving naturally with the audio. The man stays still and silent.",
+       3     "cond_video": "C:/Users/NikitaLisin/Documents/6278035-uhd_3840_2160_25fps.mp4",
+       4     "audio_type": "para",
+       6         "person1": "C:/Users/NikitaLisin/Documents/sound.mp3",
+       7         "person2": "C:/Users/NikitaLisin/Documents/silence.wav"
+       8     },
+       9     "bbox": {
+      10         "person1": [0, 0, 2160, 1920],
+     … +5 lines (ctrl+o to expand)
+
+● Write(/mnt/c/Users/NikitaLisin/Documents/infinitetalk_target_right_man.json)
+  ⎿  Wrote 13 lines to ../../mnt/c/Users/NikitaLisin/Documents/infinitetalk_target_right_man.json
+       2     "prompt": "A close-up shot of a young Black woman with curly hair on the left and a young Caucasian ma
+         n with curly hair and a light beard on the right, both looking directly at the camera in a soft warm light
+         . The man is speaking, his lips moving naturally with the audio. The woman stays still and silent.",
+       3     "cond_video": "C:/Users/NikitaLisin/Documents/6278035-uhd_3840_2160_25fps.mp4",
+       4     "audio_type": "para",
+       6         "person1": "C:/Users/NikitaLisin/Documents/sound.mp3",
+       7         "person2": "C:/Users/NikitaLisin/Documents/silence.wav"
+       8     },
+       9     "bbox": {
+      10         "person1": [0, 1920, 2160, 3840],
+     … +5 lines (ctrl+o to expand)
+
+● JSON-ки созданы. Теперь команда запуска.
+
+  Какую JSON-ку выбрать
+
+  - infinitetalk_target_left_woman.json — говорит девушка (левая)
+  - infinitetalk_target_right_man.json — говорит парень (правый)
+
+  Какой по аудио — определись и используй соответствующую.
+
+  Команда запуска
+
+  Из Windows (cmd / PowerShell):
+  cd C:\Users\NikitaLisin\Downloads\InfiniteTalk-main\InfiniteTalk-main
+
+  python generate_infinitetalk.py ^
+      --ckpt_dir weights/Wan2.1-I2V-14B-480P ^
+      --wav2vec_dir weights/chinese-wav2vec2-base ^
+      --infinitetalk_dir weights/InfiniteTalk/multi/infinitetalk.safetensors ^
+      --input_json C:/Users/NikitaLisin/Documents/infinitetalk_target_left_woman.json ^
+      --size infinitetalk-480 ^
+      --sample_steps 40 ^
+      --mode streaming ^
+      --motion_frame 9 ^
+      --num_persistent_param_in_dit 0 ^
+      --save_file out_target_woman
+
+  Из WSL/bash:
+  cd /mnt/c/Users/NikitaLisin/Downloads/InfiniteTalk-main/InfiniteTalk-main
+
+  python generate_infinitetalk.py \
+      --ckpt_dir weights/Wan2.1-I2V-14B-480P \
+      --wav2vec_dir weights/chinese-wav2vec2-base \
+      --infinitetalk_dir weights/InfiniteTalk/multi/infinitetalk.safetensors \
+      --input_json /mnt/c/Users/NikitaLisin/Documents/infinitetalk_target_left_woman.json \
+      --size infinitetalk-480 \
+      --sample_steps 40 \
+      --mode streaming \
+      --motion_frame 9 \
+      --num_persistent_param_in_dit 0 \
+      --save_file out_target_woman
+
+  Что важно
+
+  1. Используй multi/infinitetalk.safetensors (не single) — это ключевой пункт, без него код пойдёт по single-ветке и наш
+  bbox-трюк не сработает.
+  2. --num_persistent_param_in_dit 0 — оффлоадит часть весов в RAM. На 24 GB VRAM (3090/4090) обязательно. На 40+ GB можно
+   убрать для скорости.
+  3. Время: для 4-секундного аудио это ~1 чанк (81 кадров) + хвостик. На 4090 — минуты 3–5 при 40 шагах. На 3090 — 5–10.
+  4. Output: файл out_target_woman.mp4 сохранится в текущей директории (т.е. в корне InfiniteTalk-main).
+
+  Если получилось плохо
+
+  - Если левая «всё равно говорит» когда таргетим правого (или наоборот): попробуй сузить bbox целевого до именно лица (~
+  rows 100-2000, cols в пределах головы), а dummy bbox убрать в дальний угол [0, 0, 50, 50].
+  - Если рот целевого едва двигается: увеличь audio guidance — добавь флаг --sample_audio_guide_scale 5.0 (default 4.0).
+  - Если у нецелевого тоже ходят губы: убедись что silence.wav действительно тишина (мог быть DC offset). Можешь его
+  удалить и я перегенерирую с явной нормализацией.
+
+  Проверь перед запуском
+
+  ls weights/InfiniteTalk/multi/infinitetalk.safetensors
+  ls weights/Wan2.1-I2V-14B-480P
+  ls weights/chinese-wav2vec2-base
+  Все три должны существовать. Если чего-то нет — давай я скажу что докачать.
+
+✻ Crunched for 2m 54s
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ? for shortcuts                                                                 ~129k uncached · /clear to start fresh
+                                                                                  new task? /clear to save 130.1k tokens
+
+
+
+● Готово.
+
+  Файл для тебя:
+  C:\Users\NikitaLisin\Documents\INFINITETALK_HANDOFF.md — там весь контекст: что выяснили, что подготовили, команда
+  запуска, открытые вопросы.
+
+  Завтра: просто открой новый чат с Claude и кинь этот файл в начало с фразой типа «продолжаем со вчера». Я сам отдельно
+  сохранил себе ключевые факты в память — если ты завтра окажешься в той же среде (Claude Code в C:\Users\NikitaLisin\), я
+   сразу вспомню, на чём остановились.
+
+  Спокойной ночи 🌙
+
+
+
+
+
+Готово. В InfiniteTalk_Colab_v3.ipynb сразу после
+   nvidia-smi (т.е. в самом начале, до Drive и
+  установок) теперь есть две новые ячейки:
+  - 1b. SSH tunnel via ngrok (markdown — пояснение)
+  - код-ячейка — ставит openssh-server + pyngrok,
+  генерит случайный root-пароль, стартует sshd,
+  открывает ngrok TCP туннель на 22 порт, печатает
+  host/port/пароль и дублирует в
+  /content/ssh_info.txt
+
+  Authtoken уже вшит.
+
+  Что делать тебе
+
+  1. Открой ноутбук в Colab (заново — он на Drive
+  или открой .ipynb локально).
+  2. Выбери Runtime → A100 + High-RAM.
+  3. Прогони первые две ячейки: cell-gpu
+  (nvidia-smi), потом новую SSH-ячейку.
+  4. Скинь мне сюда вывод — там будут SSH host, SSH
+   port, Password. Я подключусь через ssh из WSL и
+  дальше веду всё сам.
+
+  После того как я внутри — ты можешь просто
+  запускать следующие ячейки одну за другой (Drive
+  mount, install, weights, и т.д.), а я параллельно
+   смотрю что происходит и при ошибке правлю на
+  месте.
+
+  По безопасности
+
+  Authtoken 2U4u6S6...AgVBN ты тоже публично кинул.
+   Когда закончим — зайди в ngrok dashboard →
+  Authtokens → Regenerate. Сделай это сам когда
+  будет удобно.
+
+✻ Baked for 1m 51s
+
+※ recap: Цель: запустить InfiniteTalk на Colab и
+  дать мне SSH-доступ внутрь для отладки. Я вставил
+   ячейку с ngrok-туннелем в твой v3-ноутбук.
+  Запусти первые две ячейки и скинь сюда вывод с
+  host/port/паролем. (disable recaps in /config)
+
+
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMT2KHBqLazaBpQEkKHGaPGkYtQE9ihUPNm5Da7fBDim claude@wsl
+
+
+
+
+❯ "C:\Users\NikitaLisin\Downloads\sam3_object_trac
+  king_fixed (5).ipynb" что за принцип
+  используется здесь для детекции лиц?
+
+  Read 1 file, listed 1 directory (ctrl+o to
+  expand)
+
+● Это SAM 3 (Segment Anything Model 3) от Meta —
+  самая свежая модель Facebook AI, и это гораздо
+  мощнее чем то что я тебе предлагал.
+
+  Что тут происходит
+
+  Ноут делает три вещи одной моделью (раньше нужно
+  было 3 разные):
+
+  text-prompt "head"
+      ↓
+  [SAM 3 на видео]
+      ↓
+  1. ДЕТЕКТИТ все головы в первом кадре
+  2. ТРЕКАЕТ каждую через все 276 кадров
+  (стабильный obj_id для каждой)
+  3. СЕГМЕНТИРУЕТ — отдаёт не bbox, а
+  ПИКСЕЛЬНО-ТОЧНУЮ маску формы лица
+
+  Почему это лучше моих предложений
+
+  Я тебе раньше предлагал стек:
+  - RetinaFace для детекта
+  - DeepSORT для трекинга
+  - Опционально SAM для тонких масок
+
+  Это 3 разные модели, надо склеивать.
+
+  SAM 3 делает всё в одной модели + через
+  текст-промпт ("head", "face", "the man on the
+  right"). Это game-changer для UX продукта: юзер
+  может писать что хочет затрекать обычными
+  словами, а не возиться с bbox-ами.
+
+  Output что у тебя уже есть
+
+  После прогона ноута получается:
+  - obj_ids: [0, 1, 2] — три лица в видео
+  - Юзер выбирает keep_face_id=1
+  - 276 PNG-масок в
+  /content/ComfyUI/input/sam3_masks/000000.png ...
+  000275.png
+  - Каждая маска — пиксельная форма лица №1 в этом
+  кадре
+  - Где лица №1 нет в кадре — пустая чёрная маска
+
+  Это ровно то что нужно для подачи в InfiniteTalk
+  через ref_target_masks. SAM 3 решает проблему
+  трекинга, остаётся только пробросить эти маски в
+  lip-sync модель.
+
+  Архитектура которую теперь можно собрать
+
+  [Юзер заливает видео]
+      ↓
+  [SAM 3 с prompt "head"] ← делает ВСЕ три stage
+  сразу
+      ↓
+  [Возвращаем юзеру: список obj_id + thumbnail
+  каждого лица]
+      ↓
+  [Юзер кликает на нужное лицо → keep_face_id]
+      ↓
+  [SAM 3 отдаёт 276 PNG-масок для выбранного]
+      ↓
+                      ┌───────────────────────┐
+                      │   ДВА ПУТИ ОТСЮДА    │
+                      └───────────────────────┘
+      ↓                                       ↓
+  [Путь 1: ref_target_masks]          [Путь 2:
+  crop+composite]
+  Патчим InfiniteTalk                 Не патчим
+  InfiniteTalk
+  чтобы он жрал стек масок            Используем
+  маски чтобы вычислить bbox
+                                      Кропаем видео
+   по bbox + EMA
+                                      Гоним
+  InfiniteTalk на кропе
+                                      Композитим
+  обратно через эту же маску
+      ↓                                       ↓
+                  Lip-sync результат
+
+  Что у тебя уже на руках
+
+  Похоже что ты этот ноут запускал в Colab (там в
+  outputs виден A100, 276 кадров) и:
+  - Маски сгенерились
+  - Скачались в zip
+  - Где-то лежат на твоём диске
+
+  Можешь сказать где? Я их посмотрю — увижу
+  качество, форму, размер, и пойму как лучше
+  подавать в InfiniteTalk.
+
+  И главный вопрос: в этом видео
+  3human_prezen_1.mp4 3 человека, а не 2 как в
+  твоём smoke-клипе. То есть ты уже на другом
+  материале экспериментируешь — это и есть твой
+  реальный use case для SaaS, я правильно понимаю?
+
+✻ Brewed for 52s
+
+❯ видео мне вадно какое но можем и на этом
+  протестить, ты думаешь получится?
+
+● Да, я думаю получится. Шансы реальные. Объясню по
+   чему.
+
+  Что у нас на руках
+
+  Компонент: SAM 3 трекит головы, отдаёт per-frame
+    маски
+  Доказано: ✓
+  Где: твой ноут на 276-кадровом видео с 3 людьми
+  ────────────────────────────────────────
+  Компонент: InfiniteTalk генерит lip-sync в
+    правильную область
+  Доказано: ✓
+  Где: наше smoke-видео сегодня
+  ────────────────────────────────────────
+  Компонент: Стабильный obj_id через всё видео
+  Доказано: ✓
+  Где: SAM3 вернул [0, 1, 2] для 3 лиц
+  ────────────────────────────────────────
+  Компонент: Юзер выбирает лицо одним числом
+  Доказано: ✓
+  Где: в ноуте keep_face_id=1
+
+  Это все стандартные блоки уже работают
+  независимо. Остаётся только склеить.
+
+  Что осталось сделать (и риски на каждом)
+
+  1. Подача SAM3-масок в InfiniteTalk
+
+  Два пути, выберу один по ходу:
+
+  Путь A — crop+composite (рекомендую первым)
+  - Из маски считаем bbox → smooth EMA → кропаем
+  видео тугим окном вокруг лица
+  - Гоним InfiniteTalk на кропе (там только одно
+  лицо, маска по сути не нужна)
+  - Композитим crop обратно в оригинал через
+  SAM3-маску как alpha
+  - Риск: швы на границе крепления. Лечится
+  feathering + color match. Шанс успеха: 85%.
+
+  Путь B — ref_target_masks (если crop даст плохие
+  швы)
+  - Патчим generate_infinitetalk.py чтобы он читал
+  стек масок из папки
+  - Ресайзим SAM3-маски (которые в разрешении
+  видео) до 480p размера сетки InfiniteTalk
+  - Прокидываем в attention layer
+  - Риск: маска может ломаться на границах
+  streaming-чанков. Не пробовали. Шанс успеха:
+  60-70%.
+
+  2. Стабильность трекинга через долгое видео
+
+  SAM 3 в твоём ноуте отработал 276 кадров идеально
+   (0 пустых кадров для face 1). Это значит на
+  типичных видео (без сильных окклюзий) проблем
+  нет. На сложном материале (лицо ушло за объект и
+  вернулось) может потерять — нужен fallback.
+
+  3. Multi-face (3 человека вместо 2 в исходном
+  видео)
+
+  Мой fake-speaker трюк проектировался под
+  HUMAN_NUMBER==2 в InfiniteTalk. С 3 лицами в
+  кадре, при пути A это не проблема (мы кропаем до
+  одного человека). При пути B — придётся подумать
+  как сделать 3 маски одновременно.
+
+  → ещё один аргумент в пользу Path A.
+
+  Что я предлагаю сделать конкретно
+
+  1. На RunPod (60-90 мин):
+    - Поднимаем pod
+    - Ставим InfiniteTalk + SAM3 + ffmpeg
+    - Тест 1: прогоняем твой 3-человеческий клип.
+  SAM 3 → маски. Берём один из них. Crop →
+  InfiniteTalk → composite. Смотрим результат.
+    - Если результат норм → у нас готов прототип
+  end-to-end пайплайна.
+  2. Если результат хороший: оборачиваем в FastAPI,
+   делаем простой frontend с выбором лица — это уже
+   стандартный web-dev, ~день работы.
+  3. Если шов виден / качество не то: пробуем Path
+  B с патчем ref_target_masks. Худший случай:
+  возвращаемся к MuseTalk.
+
+  Где я уверен и где нет
+
+  ✓ Уверен: SAM3+InfiniteTalk через crop+composite
+  даст работающий пайплайн.
+  ⚠️ Не уверен: насколько качественным будет шов
+  композитинга на сложных кадрах (поворот головы,
+  светотени). Это зависит от качества маски SAM3 и
+  алгоритма блендинга — нужно увидеть на твоём
+  конкретном материале.
+
+  Чтобы начать
+
+  1. Скажи где у тебя лежит то 3-человеческое видео
+  B с патчем ref_target_masks. Худший случай:
+  возвращаемся к MuseTalk.
+
+  Где я уверен и где нет
+
+  ✓ Уверен: SAM3+InfiniteTalk через crop+composite
+  даст работающий пайплайн.
+  ⚠️ Не уверен: насколько качественным будет шов
+  композитинга на сложных кадрах (поворот головы,
+  светотени). Это зависит от качества маски SAM3 и
+  алгоритма блендинга — нужно увидеть на твоём
+  конкретном материале.
+
+  Чтобы начать
+
+  1. Скажи где у тебя лежит то 3-человеческое видео
+   и zip с масками от SAM3 — посмотрю что у нас
+  есть
+  2. Идём на RunPod (всё ещё считаю что это
+  правильный путь, мы уже это обсудили)
+
+  Готов?
+
+✻ Worked for 47s
+
+❯ C:\Users\NikitaLisin\Downloads\3human_prezen_1.m
+  p4"C:\Users\NikitaLisin\Downloads\sam3_masks
+  3human.zip" - проверь это то?
+
+
+  1. v3 ноут ещё жив в Drive? Если да — я могу
+  пересобрать на его базе, переиспользуя ячейки с
+  пингами зависимостей и логикой. Если потерян —
+  сделаю с нуля.
+  2. Подтверди выбор: Вариант 1 (CLI + patch
+  wan/multitalk.py) или Вариант 2 (ComfyUI)?
+  3. Аудио, которое будем синкать — то же sound.mp3
+  что в прошлый раз, или другое? И на каком языке
+  (важно для wav2vec)?
+  4. Длительность теста — секунд 5-10 на старт, или
+  хочешь сразу полные 11 секунд (276 кадров)? Короче
+   = быстрее итерация на патче.
+  5. Кого озвучиваем в 3human_prezen_1.mp4 — на
+  каком из трёх по позиции (левый/центр/правый)? Это
+   влияет на keep_face_id.
+
+  После ответов я делаю
+
+  Готовлю InfiniteTalk_PerFrameMasks_v1.ipynb с
+  ячейками:
+
+  1. nvidia-smi
+  2. ngrok SSH (на случай отладки)
+  3. Mount Drive + проверка файлов
+  4. Clone MeiGen-AI/InfiniteTalk + pin deps
+  (diffusers 0.33.1, transformers 4.49.0)
+  5. Download weights в Drive (с прогрессом,
+  idempotent)
+  6. Upload prompts: video, audio, masks-zip
+  7. SAM3 masks → нужный формат (если нужно —
+  генерим для всех 3 obj_id)
+  8. PATCH: wan/multitalk.py +
+  wan/modules/attention.py для per-frame масок
+  9. Build extended JSON с путями к маск-стекам
+  10. Run generate_infinitetalk.py
+  11. Download result
+
+
+
+итак что же делать, мне нужно разобраться face fusion подходит ли он для с
+
+
+
+Жду решение по тому что делать дальше — авто-маска
+  (SAM3) или бамп разрешения (720×480)?   
+                                    
+
+
+
+Только 2 человека в кадре (мужчина слева, девушка      справа), крупный план. По умолчанию TARGET ставлю на
+  девушку — больше frontal. Но если у тебя workflow на
+  3 спикера — третью маску можно положить в угол как     пустышку.                                            
+  Координаты для 19706-304086900_medium.mp4 (832×480)  
+  - Боковые люди двигают ртом как в оригинале ✓
+  - Target липсинкается под твоё audio ✓
+  - Можно вообще убрать silent-маски и audio_1/audio_3
+  — они больше не нужны (но не критично, можешь
+  оставить)
+  - Бонус: качество non-target областей = оригинал (no
+  «мыло»)
+  - Минус: видна рамка прямоугольника если блюр
+  маленький, либо может «дрожать» лицо target'а на
+  границе
+
+  Подводные камни
+
+  1. Frame alignment: source video после resize должен
+  точно совпадать пиксель-в-пиксель с тем что вышло из
+  VAE decode. Тот же ImageResizeKJv2 с теми же
+  параметрами — обязательно.
+  2. Soft mask: жёсткий прямоугольник видно. Растушёвка
+   10-20px = незаметный стык.
+  3. Target подвигается — если target в кадре
+  двигается, статичная маска может его не покрывать на
+  части кадров. Тогда лучше mask follow через SAM2
+  tracker, или сделать рамку с большим запасом.
+
+  Альтернатива: face-only composite
+
+  Ещё круче — композитить только лицо (через MediaPipe
+  face mesh / SAM2 face detection), не всё тело. Тогда
+  даже одежда/руки target'а будут оригинальные, что-то
+  типа deep face swap. Сложнее, но качество
+  максимальное.
+
+  ---
+  Если хочешь — могу добавить эти ноды в твой workflow
+  JSON прямо сейчас, через API. Начнём с простого
+  варианта (composite по существующей target-маске с
+  GrowMaskWithBlur). Запустим и посмотрим как выглядят
+  боковые. Если их «дёргает» из-за того что они тоже в
+  маске чуть-чуть — поджмём её.
+
+✻ Sautéed for 1m 12s
+                                                       > эй что случилость ты обновил наш чат?                
+● Не, я тут, чат тот же — последнее что мы обсуждали
+  это post-composite подход: модель генерит весь кадр,
+  но обратно на оригинал накладываем только зону         target-маски, остальные люди остаются нетронутыми (с
+  их родной мимикой).
+
+  Готов добавить ImageCompositeMasked +
+  GrowMaskWithBlur ноды в твой workflow через API.
+  Скажи когда.
+
+✻ Brewed for 9s
+
+※ recap: Делаем lip-sync target-человека в multi-person   видео через ComfyUI/InfiniteTalk; сейчас обсуждаем
+  добавление post-composite (ImageCompositeMasked +
+  GrowMaskWithBlur), чтобы остальные люди в кадре
+  остались с родной мимикой. Следующий шаг: запатчить
+  эти ноды в workflow через API, когда скажешь.
+
+───────────────────────────────────────────────────────
+> 
+
+
+
+
+сейчас есть 4 ньюанса
+1) это то что я использую маски на всех людей, только с голосом таркетированно, а вот на остальных я накладываю файл звука с тишиной, если они ничего не говорили, то ничего не менятся, а если они что-то говорили, то теперь будет молчать. Я посоветуюсь об этос Yong и найду решение.  Я думаю что можно делать обратную маску на всех остальных, то есть таргет и обратная маска на всех остальных, тогда они будут не тронуты. 
+2) маска только квадратная, как мне сказал Yong (разработчик) вся модель инфините талк обучалась на квадратных изображениях, и лучше всего работать с квадратными масками, но есть нъюанс, если рядом стоят 2 человека и их лица пересекаются, то говорить будут они оба (смотри пример WanVideo2_1_InfiniteTalk_00040-audio (1).mp4 с тремя людьми в офисе, тут доложен говорить только мужчина в очках, но женщина тоже говорит потому ее лицо попадает в квадрат маски
+
+Возможное решение:
+заменить static маску на SAM2 tracker
+   (mask follows person frame by frame).
+
+3) Если люди появляются в кадре постепено, например прохожие или человек перемещается по кадру и появляются новые лица, то на них старая маска не работает и тут есть 3 варианта:
+ - наложить инвертированную маску на всех кто не цель
+ - анализировать каждый кадр или каждый десятый кадр на наличие новых объектов, чтобы если они появятся тоже запускать с ними генерацию на звук тишины, но звук тишины перегенерирует лицо и тогда если человек говорил или улыбался, то у него будет безэмоциональное лицо
+ - выбрать кадр где уже все люди будут в кадре, и делать по текущему пайплану
+
+4) если человек очень маленький в кадре, и не хватает разрешения видео чтобы зафиксировать его рот то InfiniteTalk не работает, то есть нужно увеличить разрешение или количество шагов или start step или уменьшить вес лоры, но на крупных и средних планах работает хорошо и стабильно, ты говорил что не хочешь делать большое разрешение чтобы это не занимало много времени, я должен протестировать 1080p и сколько шагов я могу загрузить и сколько это времени займет и скажу тебе это как соберу блокнот на google colab
+
+
+все видео я сделал в разрешении 832*480 (его можно увеличить)
+81 кадр 
+лора 1 
+шаги 8
+start step 4
+
+
+
+ Что внутри (по сравнению с боевым V2V_multi
+  (3)local)
+
+  - Видео уже стоит 268230_medium.mp4, длина = #270
+   (81 кадр).
+  - ref_target_masks: вместо центрального
+  CreateShapeMask #401 (заглушён, mode=mute) —
+  LoadImage(sam3_man_f0.png) → ImageToMask
+  (статичный контур мужика для привязки аудио).
+  - Новая ветка SAM3 (ноды #406–409): LoadSAM3Model
+   → SAM3VideoSegmentation(text="head") →
+  SAM3Propagate → SAM3VideoOutput(obj_id=2,
+  покадрово).
+  - Пост-композит (#410–414): GrowMaskWithBlur →
+  ImageCompositeMasked(dest=оригинал,
+  src=генерёжка, mask=мужик) → VHS_VideoCombine
+  "FINAL composite".
+  - Финал = губы мужика анимированы, женщина и
+  второй мужчина сохраняют своё лицо. Сохраняется в
+   output/SAM_composite_268230_FINAL....
+
+  Одно, что глянь глазами при первом запуске
+
+  obj_id=2 в ноде SAM3: man obj_id=2 (#409). На
+  960×544 двойка = мужик в очках, но на 832×480
+  порядок детекции SAM3 может отличаться. Подключи
+  visualization (выход #409) к ноде PreviewImage —
+  увидишь пронумерованные головы. Если мужик не под
+   id=2 — просто поменяй obj_id (пересчёт быстрый,
+  SAM не гоняется заново).
+
+  Я свой проверочный прогон уже сделал — граф
+  валиден, видео
+  SAM_composite_268230_FINAL_00001-audio.mp4 лежит
+  в output/. Хочешь, выдерну пару кадров оттуда,
+  где мужик явно говорит, чтобы ты убедился, что
+  id=2 — это он, а не сосед?
+
+
+
+пиздец проблема походу, я еще вчера это заметил но я думал мне показалось, кажется он 81 кадр работает как есть, а потом начинает говорить черный, это как так?
+
+
+привет, я наложил маску SAM, (но пока не автоматизировано а вручную для теста)
+правда ли я помню что ты говорил что только 81 кадр это будет работать, а дальше нужно обновлять маску? или лучше попробывать переписать код узла?
+
+
+
+ Вариант B — чисто на >81 (per-window × N классов)
+   — надо доделать
+
+  Расширить per-window патч, чтобы он резал по
+  окнам все N масок (мужик/женщина/чёрный), а не
+  только [таргет, инверсия]. Тогда получаешь обе
+  гарантии сразу: таргет говорит всю длину и
+  женщина/чёрный молчат (у каждого свой якорь в
+  каждом окне). Это и есть реальный продакшен-фикс.
+
+  Что нужно сделать (правки уже намечены):
+  1. Нода MultiTalkWav2VecEmbeds — принимать N
+  mask-видео, а не один + авто-инверсию.
+  2. multitalk_loop.py — на каждом окне
+  stack([man[midx], woman[midx], black[midx]]),
+  аудио [голос, silence, silence].
+  3. Бэкап + рестарт ComfyUI.
+
+  ---
+  Рекомендация: если тебе важно, чтобы женщина
+  молчала (а ради этого мы и городили 3-class), то
+  вариант A на длинном видео тебя разочарует —
+  нужен B.
+
+  Сделать B (per-window N-class)? Это правка
+  стороннего нода — забэкаплю и предупрежу про
+  рестарт. Либо, если хочешь сначала глазами
+  увидеть проблему — соберём A на 150 кадров и
+  посмотрим, насколько женщина течёт.
+
+
+мне нужен инструмент в котором:
+1. пользователь загрузит видео в котором будут 1 или более людей, а так же загрузит аудио с голосом. 
+2. пользователю покажут картинку с первым кадров из видео и всеми лицами на которых наложена маска
+3. пользователь выберет человека которого он хочет заставить говорить
+4. пользователь нажмет на генерацию и пойдет процесс
+5. пользователь получит видео где выбранный человек говорит то что было в аудио, остальные участники видео останутся без изменения 
+
+
+итак продолжаем работать, и делать то что делал вчера
+
+
+Hi Runs, it looks like it worked—I ran a few tests and it’s working. I want to move this to the google colab space. 
+
+
+ Запомнил. Кратко, на чём остановились:
+
+  Решение: один воркфлоу с рычажком (не два).
+  Рычажок = нода easy anythingIndexSwitch (index
+  0/1/2) выбирает, чья SAM-маска идёт в
+  194.ref_target_masks_video; audio_token_gate=True  глушит всех вне неё; num_frames=150. База —
+  V2V_3class_sam_UI (2) (1).json.
+
+  Готово: трансформер C:\Users\NikitaLisin\mt_auto\
+  build_lever_workflow.py (минимальный диф: +свитч,
+  +4 линка, gate=True, 150 кадров → сохраняет
+  V2V_lever_tokengate_UI.json).
+
+  Стоп-точка: ты прервал запуск python
+  build_lever_workflow.py — скрипт ещё не выполнен,
+  выходного JSON пока нет.
+
+  Записал всё в память
+  (infinitetalk_lever_workflow.md + строка в
+  MEMORY.md): дизайн, точные слоты ноды 194 (gate =
+  виджет idx 8), маппинг SAM (408=obj0, 409=obj1,
+  407=obj2), frame_load_cap у ноды 373, что ComfyUI
+  поднят на 8188, и fallback на N-class, если
+  token_gate потечёт.
+
+  Когда вернёшься — скажи, запускать трансформер
+  или сперва что-то поправить в дизайне.
+
+
+
+
+
+
+Корень: статичный 3-class граф годится только
+  когда в кадре 3+ человека. Для 2 человек третий
+  класс — фантом.
+
+  Быстрый фикс для этого ролика (2 человека) —
+  перевести граф в 2-class:
+  - MaskBatchMulti (413): inputcount → 2 + «Update
+  inputs»
+  - отключить audio_3 у ноды 194
+  - 409 не нужен
+
+  Тогда: target=голос, второй человек=silence
+  (конкретный, не «все скопом») → чисто, без
+  утечки.
+
+  Хочешь — сделаю 2-class версию файла через API
+  прямо сейчас, чтобы ты не тыкал руками?
+
+  И это ровно та причина, почему финал — Colab: там
+  скрипт сам видит, сколько людей (N), и строит
+  ровно столько классов, сколько нужно — и для 2, и
+  для 10. В статичном UI под каждое N руками не
+  подгонишь.
+
+
+
+По заметкам провал конкретный и узкий: нода
+  TargetSelector упала на N=2 с «фантомным obj_id».
+  Это симптом не InfiniteTalk и не маски как идеи,
+  а именно того, как SAM3 Propagate раздаёт и
+  упорядочивает obj_id — лишний/призрачный объект в
+  стеке масок ломает таргетинг.
+
+  То есть твоё ощущение верное по форме, но причина
+  точечная: сломал не «SAM3-маска вообще», а
+  SAM3-источник масок с нестабильным obj_id,
+  наложенный поверх рабочего per-window ядра.
+
+
+отчет за сегодня, я доделал пайплайн и сделал несколько тестов, но почему-то в одном из примером, девушка которая не должна была говорить начала кивать головой, я сейчас это выясняю почему. Других проблем не было, но я думаю что это просто решится если снизить denoise_strength, но тогда снизиться эмоциональность, это опять возращает нас к балансу между тем сколько людей в кадре и что целевой человек хорошо анимировался на движение губ, сейчас подробнее изучу это и дам тебе знать
+
+Сохранил. Файл памяти (обновил существующий, не плодил новый):
+
+C:\Users\NikitaLisin\.claude\projects\--wsl-localhost-Ubuntu-22-04-home-nikitalisin\memory\infinitetalk_keyframe_bodybox.md
+
+- строку-указатель в индексе MEMORY.md (та же папка).
+
+Что записал за сегодня:
+- Валидация на 3 видео (7669000: очкастая + чёрная; 7894102: кудрявая в «кружке») — пайплайн работает end-to-end, все RESULT_*.mp4 в Downloads.
+- Приём «скип первых N кадров» для опущенных голов (trim.py).
+- ★ Главный вывод: кивающие соседи = реальное движение из исходника, а не маска и не denoise (доказано картами std: соседи 5.5→6.4, цель 10.6→16; A/B 0.7 vs 0.5 при фикс-seed — соседям без разницы). Замереть соседям — только композитом.
+- run_gen.py +флаги --denoise/--seed.
+- Грабли окружения: bash-переменные через wsl -lc приходят пустыми → пути литералом; ffmpeg только imageio; GOLDEN в Windows Downloads.
+
+Все артефакты сегодняшнего разбора тоже в Downloads: RESULT_curly_d05.mp4, motionmap_07_vs_05.png, motionmap_source.png, mask_overlay_curly.png.
+
+Спокойной ночи 🌙
+
+
+
+
+Подтверждено кодом — и ты был прав, что дело не в denoise. Нашёл точную механику в nodes_sampler.py.
+
+Настоящий рычаг — start_step, а не denoise
+
+Строки 167-170: denoise и start_step взаимоисключающие. Если denoise < 1.0, движок сам считает:
+start_step = steps - int(steps * denoise) - 1
+
+Строки 727-729 — вот где решается судьба лица. При add_noise_to_samples=True исходные латенты подмешиваются к шуму в пропорции, зависящей от первого таймстепа урезанного расписания:
+noise = noise * (t/1000) + (1 - t/1000) * source_latents
+где t = первый таймстеп ПОСЛЕ обрезки по start_step. Расписание 4 шагов ≈ [1000, 750, 500, 250].
+
+Считаем для обоих:
+
+ХОРОШИЙ (denoise 1.0, start_step 2)
+как считается start_step: явно = 2 → срез
+[500,250]
+стартовый t: 500
+доля ИСХОДНИКА = 1−t/1000: 50% лица из оригинала →
+ не перерисовал ✅
+────────────────────────────────────────
+ПЛОХОЙ (denoise 0.7, start_step 0)
+как считается start_step: 4−int(2.8)−1 = 1 → срез
+[750,500,250]
+стартовый t: 750
+доля ИСХОДНИКА = 1−t/1000: 25% лица → движок
+дорисовал остальное ❌
+
+Вот почему это контринтуитивно и почему «не в denoise»: слайдер 0.7 дал ГЛУБЖЕ шум (start_step=1, 75% шума), чем явный start_step=2 при denoise=1.0 (50% шума). Чем глубже зашумили исходный латент — тем больше лица движок генерит заново = перерисовка. Рычаг — сколько шума подмешать к оригиналу, и управляется он через start_step, а не через слайдер denoise.
+
+
+
+хочу чтобы ты сделал из этого новый google colab
+
+
+
+
+
+Hi Runs, I made a lot of progress over the weekend, and now I have two questions: how well is my ComfyUI-WanAudioTokenGate node working, because it’s the only thing that helps preserve the originality of non-target characters  
+
+and second: how to create a seamless mask. 
+
+It’s Monday morning now; I’ll provide a detailed report by this evening.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+So, it’s Tuesday morning. I didn’t write the report yesterday, and I apologize for that. I shouldn’t do that—I should always follow through on what I promise.
+
+I still have two main issues:
+1. Either the seam between frames or the frame-by-frame mask—but the rest remain silent, whereas in the original they were speaking 
+2. The Node I created, “audio token gate,” still isn’t working correctly. The Node should leave the non-target people as they were in the original
+
+
+я попросил claude code, проанализировать и дать мне ответ, он сказал что проблема именно в "audio token gate" - в нем какой-то баг который я сейчас выясняю и чиню
+
+
+Проблема в жёсткости гейта, а не в самой идее. Значит два хода, оба не трогают то, что уже работает:
+
+1. Мягкий гейт. Вне маски не ноль, а, скажем, 15–20% аудио. Соседи всё равно не заговорят — им не хватит сигнала, — но модель остаётся в распределении и фон держится. В ноде WanVideoAudioTokenGate параметр strength для этого уже есть, во встроенном пути надо добавить.
+
+привет, честно говоря не очень продукцивный день, но все же, и я весь день исправлял ноду которая отвечает за изоляцию нецелевых персонажей, но не смог ее должным образом протестировать, нужно больше времени завтра
+Hi, to be honest, it wasn't a very productive day, but still, I spent the whole day fixing the node responsible for isolating non-target characters, but I wasn't able to test it properly—I'll need more time tomorrow.
+
+
+привет, я настроил ноду Audio Token Gate, и я почти убрал шов, смотри видео, в нем есть шов на третьей секунде, хорошая новость в том что на GPU h100 я могу это сделать на 30 секунду, тогда он будет еле заметный, но это надо протестировать
+
+Hi, I've set up the Audio Token Gate node, and I've almost eliminated the seam. Check out the video—there's a seam at the 3-second mark. The good news is that on an H100 GPU, I can process it in 30 seconds, at which point the seam will be barely noticeable, but I still need to test this.
+
+
+For example, I'm currently rendering at a low resolution of 832 by 480 at 120 frames per second, which is fine for my 3090 24GB GPU, but if, for example, I set the resolution to 1280 by 720, the detail will be much better, and I can also double the "start steps" and "steps" settings—this will also greatly improve the result, because right now it only works well with large faces. 
+
+
+
+Практическое предложение прямо сейчас, вместо обещаний. WF_pick_face.json на диске держит базу, комбо-настройки живут в build_combo.py и в отданном тебе WF_COMBO.json. Проверю WF_COMBO.json с рабочего стола против того, что реально отработало на 401 кадре — сверю обе дорожки, маски, гейт, motion_frame=9. Если разойдётся, скажу где.
+
+
+ так давай дальше тестить, то что голос переместился, мне похуй, хочу еще раз убедиться что это работает, так вот используй метод что и тут \\wsl.localhost\Ubuntu-22.04\home\nikitalisin\comfyui\ComfyUI\output\combo_curly_00001-audio.mp4 но на этом видео "C:\Users\NikitaLisin\Documents\Infinite talk\202134-917314709_medium.mp4" - давай мне среднего, черного парня с ноутбуком, ты все понял?

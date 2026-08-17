@@ -1,0 +1,111 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "CreateShapeMask",
+      "pos": [120, 120],
+      "size": [320, 320],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "title": "TARGET mask -> поставь на того, КТО говорит",
+      "inputs": [
+        {"label": "shape", "name": "shape", "type": "COMBO", "widget": {"name": "shape"}},
+        {"label": "frames", "name": "frames", "type": "INT", "widget": {"name": "frames"}},
+        {"label": "location_x", "name": "location_x", "type": "INT", "widget": {"name": "location_x"}},
+        {"label": "location_y", "name": "location_y", "type": "INT", "widget": {"name": "location_y"}},
+        {"label": "grow", "name": "grow", "type": "INT", "widget": {"name": "grow"}},
+        {"label": "frame_width", "name": "frame_width", "type": "INT", "widget": {"name": "frame_width"}},
+        {"label": "frame_height", "name": "frame_height", "type": "INT", "widget": {"name": "frame_height"}},
+        {"label": "shape_width", "name": "shape_width", "type": "INT", "widget": {"name": "shape_width"}},
+        {"label": "shape_height", "name": "shape_height", "type": "INT", "widget": {"name": "shape_height"}}
+      ],
+      "outputs": [
+        {"label": "mask", "name": "mask", "type": "MASK", "links": [1]},
+        {"label": "mask_inverted", "name": "mask_inverted", "type": "MASK", "links": [2]}
+      ],
+      "properties": {"cnr_id": "comfyui-kjnodes", "Node name for S&R": "CreateShapeMask"},
+      "widgets_values": ["square", 1, 200, 240, 0, 832, 480, 220, 420]
+    },
+    {
+      "id": 2,
+      "type": "MaskBatchMulti",
+      "pos": [520, 120],
+      "size": [260, 130],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "title": "ref_target_masks batch (target + фон)",
+      "inputs": [
+        {"label": "mask_1", "name": "mask_1", "type": "MASK", "link": 1},
+        {"label": "mask_2", "name": "mask_2", "type": "MASK", "link": 2},
+        {"label": "inputcount", "name": "inputcount", "type": "INT", "widget": {"name": "inputcount"}}
+      ],
+      "outputs": [
+        {"label": "masks", "name": "masks", "type": "MASK", "links": []}
+      ],
+      "properties": {"cnr_id": "comfyui-kjnodes", "Node name for S&R": "MaskBatchMulti"},
+      "widgets_values": [2]
+    },
+    {
+      "id": 3,
+      "type": "VHS_LoadAudioUpload",
+      "pos": [120, 500],
+      "size": [320, 110],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "title": "VOICE -> подключи в audio_1",
+      "inputs": [
+        {"label": "audio", "name": "audio", "type": "COMBO", "widget": {"name": "audio"}},
+        {"label": "start_time", "name": "start_time", "type": "FLOAT", "widget": {"name": "start_time"}},
+        {"label": "duration", "name": "duration", "type": "FLOAT", "widget": {"name": "duration"}}
+      ],
+      "outputs": [
+        {"label": "audio", "name": "audio", "type": "AUDIO", "links": []},
+        {"label": "duration", "name": "duration", "type": "FLOAT", "links": []}
+      ],
+      "properties": {"cnr_id": "comfyui-videohelpersuite", "Node name for S&R": "VHS_LoadAudioUpload"},
+      "widgets_values": {"audio": "sound.mp3", "start_time": 0, "duration": 0}
+    },
+    {
+      "id": 4,
+      "type": "VHS_LoadAudioUpload",
+      "pos": [120, 660],
+      "size": [320, 110],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "title": "SILENCE -> подключи в audio_2",
+      "inputs": [
+        {"label": "audio", "name": "audio", "type": "COMBO", "widget": {"name": "audio"}},
+        {"label": "start_time", "name": "start_time", "type": "FLOAT", "widget": {"name": "start_time"}},
+        {"label": "duration", "name": "duration", "type": "FLOAT", "widget": {"name": "duration"}}
+      ],
+      "outputs": [
+        {"label": "audio", "name": "audio", "type": "AUDIO", "links": []},
+        {"label": "duration", "name": "duration", "type": "FLOAT", "links": []}
+      ],
+      "properties": {"cnr_id": "comfyui-videohelpersuite", "Node name for S&R": "VHS_LoadAudioUpload"},
+      "widgets_values": {"audio": "silence.wav", "start_time": 0, "duration": 0}
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "MASK"],
+    [2, 1, 1, 2, 1, "MASK"]
+  ],
+  "groups": [
+    {
+      "title": "BLOCK 1: targeted audio (human_num=2). masks->ref_target_masks, voice->audio_1, silence->audio_2",
+      "bounding": [100, 60, 700, 730],
+      "color": "#3f789e",
+      "font_size": 18,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -1,0 +1,13 @@
+# -- Prepare inputs: copy video/audio into ComfyUI/input + define names --------
+import shutil
+from pathlib import Path
+_COMFY_INPUT = Path("/content/ComfyUI/input")
+_COMFY_INPUT.mkdir(parents=True, exist_ok=True)
+for _tag, _p in [("Video", COLAB_VIDEO_PATH), ("Audio", COLAB_AUDIO_PATH)]:
+    if not Path(_p).is_file():
+        raise FileNotFoundError(f"{_tag} not found: {_p}. Upload it to /content or fix the path in the Settings cell.")
+video_name = Path(COLAB_VIDEO_PATH).name
+audio_name = Path(COLAB_AUDIO_PATH).name
+shutil.copy(COLAB_VIDEO_PATH, _COMFY_INPUT / video_name)
+shutil.copy(COLAB_AUDIO_PATH, _COMFY_INPUT / audio_name)
+print(f"Inputs copied to ComfyUI/input: video={video_name}, audio={audio_name}")

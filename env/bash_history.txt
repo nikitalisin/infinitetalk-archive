@@ -1,0 +1,759 @@
+source ~/miniconda3/bin/activate
+conda --version
+conda activate diffusion-pipe
+wsl
+ls
+cd diffusion-pipe
+ls
+mkdir data
+cd data
+mkdir output
+ls
+mkdir input
+ls
+cd.
+cd diffusion-pipe
+ls
+cd
+cd diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+# Перейти в папку input
+cd /home/nikitalisin/diffusion-pipe/data/input
+# Посмотреть все файлы с Zone.Identifier
+ls *:Zone.Identifier
+# Удалить их
+rm *.Zone.Identifier
+cd
+cd diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+cd
+nvidia-smi
+python - <<'EOF'
+import torch
+print(torch.__version__)
+print(torch.version.cuda)
+print(torch.cuda.is_available())
+EOF
+
+pip show flash-attn
+pip install flash-attn --no-build-isolation
+python - <<'EOF'
+from flash_attn import flash_attn_func
+print("flash-attn OK")
+EOF
+
+watch -n 1 nvidia-smi
+conda activate diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+cd ~/diffusion-pipe
+conda activate diffusion-pipe
+NCCL_P2P_DISABLE=1 NCCL_IB_DISABLE=1 deepspeed --num_gpus=1 train.py   --deepspeed   --config examples/wan2.1.toml
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+conda activate diffusion-pipe
+cd diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+ls
+git clone https://github.com/comfyanonymous/ComfyUI.git
+cd ComfyUI
+python -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+conda activate diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+ls
+cd diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+conda activate diffusion-pipe
+ls
+cd diffusion-pipe
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir models/wan/Wan2.1-T2V-14B --exclude "diffusion_pytorch_model*" "models_t5*"
+huggingface-cli --help
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B   --local-dir models/wan/Wan2.1-T2V-14B   --exclude "diffusion_pytorch_model*" "models_t5*"
+which pip
+[model] type = 'wan' ckpt_path = 'models/wan/Wan2.1-T2V-1.3B' transformer_path = 'models/wan/Wan2_1-T2V-1_3B_bf16.safetensors' llm_path = 'models/wan/umt5-xxl-enc-fp8_e4m3fn.safetensors' dtype = 'bfloat16' # Optional: use fp8 for transformer when training LoRA #transformer_dtype = 'float8' timestep_sample_method = 'logit_normal'
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir models/wan/Wan2.1-T2V-14B --exclude "diffusion_pytorch_model*" "models_t5*"
+sd
+cd
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir models/wan/Wan2.1-T2V-14B --exclude "diffusion_pytorch_model*" "models_t5*"
+conda activate diffusion-pipe
+which python
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir models/wan/Wan2.1-T2V-14B --exclude "diffusion_pytorch_model*" "models_t5*"
+hf download Wan-AI/Wan2.1-T2V-14B   --local-dir models/wan/Wan2.1-T2V-14B   --exclude "diffusion_pytorch_model*" "models_t5*"
+huggingface-cli download Wan-AI/Wan2.1-T2V-14B --local-dir models/wan/Wan2.1-T2V-14B --exclude "diffusion_pytorch_model*" "models_t5*"
+huggingface-cli download Wan-AI/Wan2.1-T2V-1.3B --local-dir models/wan/Wan2.1-T2V-1.3B --exclude "diffusion_pytorch_model*" "models_t5*"
+pip install -U huggingface_hub
+huggingface-cli --help
+python - <<'EOF'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    repo_id="Wan-AI/Wan2.1-T2V-14B",
+    local_dir="models/wan/Wan2.1-T2V-14B",
+    local_dir_use_symlinks=False,
+    ignore_patterns=[
+        "diffusion_pytorch_model*",
+        "models_t5*"
+    ]
+)
+EOF
+
+python - <<'EOF'
+import os
+print(os.getcwd())
+EOF
+
+ls
+cd diffusion-pipe
+python - <<'EOF'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    repo_id="Wan-AI/Wan2.1-T2V-14B",
+    local_dir="models/wan/Wan2.1-T2V-14B",
+    local_dir_use_symlinks=False,
+    ignore_patterns=[
+        "diffusion_pytorch_model*",
+        "models_t5*"
+    ]
+)
+EOF
+
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+conda activate diffusion-pipe
+ls
+cd diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+conda activate diffusion-pipe
+cd diffusion-pipe 
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan2.1.toml
+conda activate diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan_14b_min_vram.toml
+cd diffusion-pipe
+NCCL_P2P_DISABLE="1" NCCL_IB_DISABLE="1" deepspeed --num_gpus=1 train.py --deepspeed --config examples/wan_14b_min_vram.toml
+sudo rm /home/nikitalisin/ComfyUI
+sudo rm -rf /home/nikitalisin/ComfyUI
+ls
+cd
+mkdir ComfyUI
+ls
+cd comfyui
+cd ComfyUI
+conda create -n comfy python=3.10 -y
+conda activate comfy
+which python
+nvidia-smi
+pip uninstall torch torchvision torchaudio -y
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+cd
+mkdir ComfyUI
+ls
+cd ComfyUI
+conda create -n ComfyUI python=3.12
+conda activate comfyui
+conda activate ComfyUI
+ls
+mkdir ComfyUI
+ls
+cd ComfyUI
+conda create -n comfyui python=3.12
+conda activate comfyui
+pip install torch==2.4.1 torchvision==0.19.1 torchaudio --extra-index-url https://download.pytorch.org/whl/cu124
+conda install nvidia::cuda-nvcc
+python -c "import sageattention; print('Sage OK')"
+python -c "import torch; print(torch.cuda.is_available())"
+python -c "import torch; print(torch.version.cuda)"
+git clone https://github.com/comfyanonymous/ComfyUI.git .
+ls
+pip install -r requirements.txt
+pip install --no-build-isolation git+https://github.com/thu-ml/SageAttention.git
+python main.py --listen
+ls
+cd ComfyUI
+conda activate comfyui
+python
+python -c "import torch; print(torch.cuda.is_available())"
+cd ComfyUI
+conda activate comfyui
+python -c "import torch; print(torch.cuda.is_available())"
+export SAGE_ATTENTION=1
+python main.py --listen
+cd ComfyUI
+conda activate comfyui
+ls
+cd custom_nodes
+git clone https://github.com/ltdrdata/ComfyUI-Manager comfyui-manager
+export SAGE_ATTENTION=1
+python main.py --listen
+cd
+cd ComfyUI
+export SAGE_ATTENTION=1
+python main.py --listen
+cd ComfyUI
+conda activate comfyui
+python main.py --listen
+cd ComfyUI
+conda activate comfyui
+export SAGE_ATTENTION=1
+python main.py --listen
+cd ComfyUI
+conda activate comfyui
+python -c "import torch; print(torch.__version__)"
+pip uninstall torch torchvision torchaudio -y
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+python -c "import torch; print(torch.__version__); print(torch.cuda.is_available())"
+cd ComfyUI
+conda activate comfyui
+export SAGE_ATTENTION=1
+python main.py --listen
+conda info --envs
+cd ComfyUI
+conda activate comfyui
+pip install sageattention
+python main.py
+python -c "import torch; print(torch.__version__)"
+grep -r "allow_fp16_accumulation" .
+grep -r "matmul.allow_fp16" /home/nikitalisin/miniconda3/envs/comfyui/lib/python*
+nano custom_nodes/ComfyUI-WanVideoWrapper/nodes_model_loading.py
+cd ComfyUI
+conda activate comfyui
+python main.py
+ls custom_nodes
+ls custom_nodes/ComfyUI-WanVideoWrapper
+python main.py
+conda activate comfyui
+pip install --pre torch==2.7.0.dev20250226+cu124 torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu124
+pip install --pre --upgrade torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu124
+python -c "import torch; print(torch.__version__)"
+conda activate comfyui
+pip uninstall -y torch torchvision torchaudio
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu124
+export SAGE_ATTENTION=1
+python main.py --listen
+export SAGE_ATTENTION=1
+python main.py --listen
+python main.py
+cd ComfyUI
+conda activate comfyui
+python main.py
+conda activate comfyui
+# Ставим последнюю nightly PyTorch 2.7 с CUDA 12.4
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu124
+pip uninstall torch torchvision torchaudio -y
+# Установка конкретной версии nightly, где все совместимо
+pip install --pre torch==2.7.0.dev20250226+cu124                 torchvision==0.22.0.dev20250226+cu124                 torchaudio==2.6.0.dev20250226+cu124                 --index-url https://download.pytorch.org/whl/nightly/cu124
+pip uninstall torch torchvision torchaudio -y
+pip install --pre torch==2.7.0.dev20250310+cu124                 torchvision==0.22.0.dev20250310+cu124                 torchaudio==2.6.0.dev20250310+cu124                 --index-url https://download.pytorch.org/whl/nightly/cu124
+pip install --pre torch==2.7.0.dev20250310+cu124                 torchvision==0.22.0.dev20250226+cu124                 torchaudio==2.6.0.dev20250226+cu124                 --index-url https://download.pytorch.org/whl/nightly/cu124
+python -c "import torch; print(torch.__version__)"
+python -c "import torchvision; print(torchvision.__version__)"
+# Активируем окружение
+conda activate comfyui
+# Полностью удаляем старые версии, если вдруг что осталось
+pip uninstall -y torch torchvision torchaudio
+# Ставим совместимые nightly версии для Linux + Python 3.12 + CUDA 12.4
+pip install --pre torch==2.7.0.dev20250310+cu124                 torchvision==0.22.0.dev20250226+cu124                 torchaudio==2.6.0.dev20250226+cu124                 --index-url https://download.pytorch.org/whl/nightly/cu124
+cd ComfyUI
+conda activate comfyui 
+python main.py
+conda activate comfyui
+pip install torch==2.6.0+cu124             torchvision==0.21.0+cu124             torchaudio==2.6.0+cu124             --index-url https://download.pytorch.org/whl/cu124
+python -c "import torch; print(torch.__version__)"
+python main.py
+pip uninstall torch torchvision torchaudio -y
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu121
+python main.py
+cd ComfyUI
+conda activate comfyui
+python main.py
+pip uninstall torch torchvision torchaudio -y
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu121
+python -c "import torch; print(torch.__version__)"
+pip uninstall torch torchvision torchaudio -y
+python -c "import torch"
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu121 --upgrade --force-reinstall
+python -c "import torch; print(torch.__version__)"
+pip uninstall torch torchvision torchaudio -y
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+python -c "import torch; print(torch.__version__)"
+pip uninstall torch torchvision torchaudio -y
+pip install torch==2.6.0 torchvision==0.21.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu121
+pip install torch==2.4.1 torchvision==0.19.1 torchaudio --extra-index-url https://download.pytorch.org/whl/cu124
+conda install nvidia::cuda-nvcc
+python main.py
+nvidia-smi
+dmesg | tail -n 50
+cd comfyui
+cd ComfyuUI
+cd ComfyUI
+conda activate sage310
+python main.py
+free -h
+powershell.exe -Command 'Set-Content -Path "$env:USERPROFILE\.wslconfig" -Value "[wsl2]`nmemory=60GB`nswap=64GB"'
+                                                                    cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comdyui
+cd comfyui
+cd ComfyUI
+conda activate safe310
+conda activate sage310
+pip install onnx onnxruntime-gpu torchaudio
+python -c "import torch; print(torch.__version__); print(torch.cuda.is_available())"
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+find ~/comfyui/ComfyUI/custom_nodes/ -name "*.pth.part" -o -name "*DINOv2*"
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+sd comfyui
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+sudo apt-get clean # Удаляет скачанные архивные файлы пакетов
+sudo apt-get autoremove # Удаляет старые ядра и зависимости, которые больше не нужны
+conda clean --all
+pip cache purge
+du -ah | sort -rh | head -n 10
+cd comfyui
+cd ComfyUI
+du -ah | sort -rh | head -n 10
+sudo apt-get install ncdu
+ncdu
+sudo apt install gparted
+sudo gparted
+sudo apt remove --purge gparted -y
+sudo apt autoremove -y && sudo apt autoclean
+sudo rm -rf /tmp/*
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage 310
+conda activate sage310
+python main.py
+conda deactivate sage310
+npm install -g @google/gemini-cli
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+sd comfyui
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd COmfyUI
+cd ComfyIU
+cd ComfyUI
+conda activate sahe310
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+sudo apt-get install fonts-dejavu fonts-freefont-ttf ttf-mscorefonts-installer -y
+fc-cache -fv
+grep -r "font" ~/comfyui/ComfyUI/custom_nodes/DJZ-Nodes/ --include="*.py" -l
+find ~/comfyui -type d -name "*djz*" -o -type d -name "*DJZ*" 2>/dev/null
+ls ~/comfyui/ComfyUI/custom_nodes/
+grep -n "font\|truetype\|ImageFont" ~/comfyui/ComfyUI/custom_nodes/djz-nodes/*.py
+mv ~/comfyui/ComfyUI/custom_nodes/djz-nodes/fonts    ~/comfyui/ComfyUI/custom_nodes/djz-nodes/TTF
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+sd comfyui
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+pip install -U diffusers
+python main.py
+sed -i 's/FlowMatchEulerDiscreteScheduler(shift=shift, use_beta_sigmas=(scheduler == '"'"'euler\/beta'"'"'))/FlowMatchEulerDiscreteScheduler(shift=shift)/' ~/comfyui/ComfyUI/custom_nodes/ComfyUI-WanVideoWrapper/wanvideo/schedulers/__init__.py
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+! cp
+"/mnt/c/Users/NikitaLisin/Downloads/benji_
+  Wan_V2V_MutliTalk_ChatterBox(Wrapper)(Basic)
+  (2) (1).json" /home/nikitalisin/
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+node --version
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
+node --version
+npm install -g @anthropic-ai/claude-code
+sudo npm install -g @anthropic-ai/claude-code
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+payton main.py
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd ComfyIU
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyIU
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd CpmfyUI
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+claude 
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+sudo npm
+! sudo npm rm -g @anthropic-ai/claude-code --prefix=/usr
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+sudo sh -c 'sync && echo 3 > /proc/sys/vm/drop_caches'
+sudo sh -c 'sync && echo 3 > /proc/sys/vm/drop_caches' free -h
+free -h
+ps aux --sort=-rss | head -20 df -h /dev/shm
+ps aux --sort=-rss | head -20
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui 
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+cd confyui
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+                                                                   claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+claude
+cd comfyui
+cd ComfyUI
+conda activate sagr310
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+                                                                                                                                       claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+claude
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui 
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+                                                                   cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+cd comfyui
+cd ComfuIO
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activatesage310
+conda activate sage310
+python main.py
+claude
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+                                                            claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+                                                            claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+python main.py
+claude
+cd comfyui
+cd ComfyUI
+conda activate sage310
+pythn main.py
+python main.py
+cd comfyui
+cd comfyUI
+cd ComfyUI
+conda activate sage310
+python main.py
+claude 
+claude \
+                                                            

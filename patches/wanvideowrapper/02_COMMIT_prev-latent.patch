@@ -1,0 +1,363 @@
+From f78d732681e99461cd87c6b856f3fbb7bbe6d90f Mon Sep 17 00:00:00 2001
+From: Nikita Lisin <lisingeo.nn@gmail.com>
+Date: Sun, 2 Aug 2026 18:38:17 +0400
+Subject: [PATCH] InfiniteTalk: prev_latent window seams + per-window
+ ref_target_masks
+
+- multitalk_loop.py: IT_MOTION_SOURCE env (generated|source_latent|prev_latent).
+  prev_latent reuses the previous window latent tail as motion context instead
+  of the VAE decode->encode roundtrip, removing boundary sharpness loss.
+- multitalk/nodes.py, nodes_sampler.py, model.py: optional per-window
+  ref_target_masks_video path (mask sequence sliced per sampling window).
+- schedulers: FlowMatchEulerDiscreteScheduler compat (drop use_beta_sigmas kwarg).
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+---
+ multitalk/multitalk_loop.py     | 86 ++++++++++++++++++++++++++++++++-
+ multitalk/nodes.py              | 30 ++++++++++--
+ nodes_sampler.py                |  5 +-
+ wanvideo/modules/model.py       | 48 +++++++++++++++---
+ wanvideo/schedulers/__init__.py |  2 +-
+ 5 files changed, 155 insertions(+), 16 deletions(-)
+
+diff --git a/multitalk/multitalk_loop.py b/multitalk/multitalk_loop.py
+index 7ffb8ba..da55264 100644
+--- a/multitalk/multitalk_loop.py
++++ b/multitalk/multitalk_loop.py
+@@ -19,6 +19,15 @@ PATCH_SIZE = (1, 2, 2)
+ vae_upscale_factor = 8
+ script_directory = os.path.dirname(os.path.abspath(__file__))
+ 
++# Откуда брать motion-кадры (контекст стыка) для InfiniteTalk-окон. IT_MOTION_SOURCE:
++#   "generated"     - апстрим: декодировать пиксели прошлого окна и снова закодировать VAE.
++#                     Каждая граница = полный roundtrip decode->encode => резкость падает ~вдвое
++#                     НАКОПИТЕЛЬНО (замерено: 82 -> 40 -> 29 на трёх окнах).
++#   "prev_latent"   - латент прошлого окна напрямую, без roundtrip. Тот же контекст, без потери.
++#   "source_latent" - латент ИСХОДНИКА на этих кадрах (v2v-якорь). Накопления нет по построению:
++#                     каждое окно стартует от чистого оригинала. Требует samples (v2v).
++MOTION_FRAME_SOURCE = os.environ.get("IT_MOTION_SOURCE", "generated")
++
+ device = mm.get_torch_device()
+ offload_device = mm.unet_offload_device()
+ 
+@@ -98,11 +107,39 @@ def multitalk_loop(self, **kwargs):
+     audio_end_idx = (audio_start_idx + clip_length) * audio_stride
+     indices = (torch.arange(4 + 1) - 2) * 1
+     current_condframe_index = 0
++    prev_window_latent_tail = None  # хвост латента прошлого окна для IT_MOTION_SOURCE="prev_latent"
++    if MOTION_FRAME_SOURCE != "generated":
++        log.info(f"InfiniteTalk motion-кадры: режим '{MOTION_FRAME_SOURCE}' (апстримный VAE decode->encode на стыках отключён)")
+ 
+     audio_embedding = multitalk_audio_embeds
+     human_num = len(audio_embedding)
+     audio_embs = None
+ 
++    # --- per-window target mask (follows a moving subject/camera across windows) ---
++    # ref_target_masks_video: per-frame target mask [T,H,W]. Each window picks the frame
++    # aligned to its first frame (audio_start_idx) and builds [target, inverse] = 2 classes.
++    ref_target_masks_video = multitalk_embeds.get("ref_target_masks_video", None) if multitalk_embeds is not None else None
++    if ref_target_masks_video is not None:
++        rtmv = ref_target_masks_video
++        if rtmv.dim() == 4:  # [T,1,H,W] or [T,H,W,1] -> squeeze to [T,H,W]
++            rtmv = rtmv.squeeze(1) if rtmv.shape[1] == 1 else rtmv.squeeze(-1)
++        ref_target_masks_video = (rtmv > 0.5).to(torch.float32)
++        log.info(f"Per-window target mask sequence enabled: {tuple(ref_target_masks_video.shape)}")
++
++    # N-class per-window: explicit [N,T,H,W] (class k <-> audio_(k+1)), no auto-inverse. Takes priority over single.
++    ref_target_masks_video_multi = multitalk_embeds.get("ref_target_masks_video_multi", None) if multitalk_embeds is not None else None
++    if ref_target_masks_video_multi is not None:
++        ref_target_masks_video_multi = (ref_target_masks_video_multi > 0.5).to(torch.float32)
++        log.info(f"Per-window N-class target masks enabled: {tuple(ref_target_masks_video_multi.shape)}")
++
++    # Yong single-target token gate: hard-zero audio outside class-0 mask (only the target speaks; others get nothing).
++    _audio_token_gate = bool(multitalk_embeds.get("audio_token_gate", False)) if multitalk_embeds is not None else False
++    if hasattr(transformer, "blocks"):
++        for _blk in transformer.blocks:
++            _blk.audio_token_gate = _audio_token_gate
++    if _audio_token_gate:
++        log.info("Audio token gate ON: audio restricted to target mask (class 0); non-target tokens zeroed.")
++
+     uni3c_data = None
+     if uni3c_embeds is not None:
+         transformer.controlnet = uni3c_embeds["controlnet"]
+@@ -197,6 +234,26 @@ def multitalk_loop(self, **kwargs):
+                 audio_embs.append(audio_emb)
+             audio_embs = torch.cat(audio_embs, dim=0).to(dtype)
+ 
++        # per-window target mask: pick the frame aligned to this window's first frame
++        window_ref_masks = None
++        if ref_target_masks_video_multi is not None:
++            midx = min(audio_start_idx, ref_target_masks_video_multi.shape[1] - 1)
++            window_ref_masks = ref_target_masks_video_multi[:, midx].to(device)  # [N,H,W] explicit classes (class k <-> audio_(k+1))
++        elif ref_target_masks_video is not None:
++            T = ref_target_masks_video.shape[0]
++            start = min(audio_start_idx, T - 1)
++            end = min(start + clip_length, T)
++            seq = ref_target_masks_video[start:end]        # [t,H,W] this window's frames (moves WITHIN the window)
++            # ВАЖНО: гейт растягивает поданную последовательность равномерно на всё окно.
++            # Если маска кончилась (последнее окно), укороченный кусок = маска едет медленнее
++            # головы и к середине окна отстаёт => аудио бьёт мимо лица ровно после стыка.
++            # Добиваем повтором последнего кадра, как апстрим делает для аудио и input_samples.
++            if seq.shape[0] < clip_length:
++                pad_n = clip_length - seq.shape[0]
++                seq = torch.cat([seq, seq[-1:].repeat(pad_n, 1, 1)], dim=0)
++                log.info(f"Маска окна дополнена {pad_n} кадрами (было {end - start}, нужно {clip_length}) — иначе она отстаёт от цели")
++            window_ref_masks = torch.stack([seq, 1.0 - seq], dim=0).to(device)  # [2,t,H,W] = target + inverse, per-frame
++
+         h, w = (cond_image.shape[-2], cond_image.shape[-1]) if cond_image is not None else (target_h, target_w)
+         lat_h, lat_w = h // VAE_STRIDE[1], w // VAE_STRIDE[2]
+         latent_frame_num = (frame_num - 1) // 4 + 1
+@@ -213,6 +270,7 @@ def multitalk_loop(self, **kwargs):
+             latent_start_idx = iteration_count * new_latent_frames_per_iteration
+             latent_end_idx = latent_start_idx + noise.shape[1]
+ 
++        window_source_latent = None  # чистый латент исходника на кадрах ЭТОГО окна (для IT_MOTION_SOURCE)
+         if samples is not None:
+             noise_mask = samples.get("noise_mask", None)
+             input_samples = samples["samples"]
+@@ -230,6 +288,9 @@ def multitalk_loop(self, **kwargs):
+ 
+                 assert input_samples.shape[1] == noise.shape[1], f"Slice mismatch: {input_samples.shape[1]} vs {noise.shape[1]}"
+ 
++                # снимок ДО подмешивания шума: нужен как чистый v2v-якорь для motion-кадров
++                window_source_latent = input_samples.to(device).clone()
++
+                 if add_noise_to_samples:
+                     latent_timestep = timesteps[0]
+                     noise = noise * latent_timestep / 1000 + (1 - latent_timestep / 1000) * input_samples
+@@ -273,7 +334,23 @@ def multitalk_loop(self, **kwargs):
+ 
+             if mode == "infinitetalk":
+                 cond_ = cond_image if is_first_clip else cond_frame
+-                latent_motion_frames = vae.encode(cond_.to(device, vae.dtype), device=device, tiled=tiled_vae, pbar=False).to(dtype)[0]
++                # Обход накопительного размытия: не гнать контекст стыка через decode->encode.
++                _mf = None
++                if not is_first_clip and MOTION_FRAME_SOURCE != "generated":
++                    if MOTION_FRAME_SOURCE == "source_latent" and window_source_latent is not None:
++                        _mf = window_source_latent[:, :cur_motion_frames_latent_num]
++                    elif MOTION_FRAME_SOURCE == "prev_latent" and prev_window_latent_tail is not None:
++                        _mf = prev_window_latent_tail[:, -cur_motion_frames_latent_num:]
++                    if _mf is None:
++                        log.warning(f"IT_MOTION_SOURCE={MOTION_FRAME_SOURCE}, но источник латента недоступен "
++                                    f"(нужен v2v samples для source_latent) — откат на апстримный VAE roundtrip")
++                if _mf is not None:
++                    if _mf.shape[1] != cur_motion_frames_latent_num:
++                        raise RuntimeError(f"motion-латент {_mf.shape[1]} != ожидаемых {cur_motion_frames_latent_num} кадров")
++                    latent_motion_frames = _mf.to(device, dtype).clone()
++                    log.info(f"Окно {iteration_count}: motion-кадры из '{MOTION_FRAME_SOURCE}' без VAE roundtrip {tuple(latent_motion_frames.shape)}")
++                else:
++                    latent_motion_frames = vae.encode(cond_.to(device, vae.dtype), device=device, tiled=tiled_vae, pbar=False).to(dtype)[0]
+             else:
+                 latent_motion_frames = y[:, :cur_motion_frames_latent_num] # C T H W
+ 
+@@ -419,7 +496,7 @@ def multitalk_loop(self, **kwargs):
+                 timestep, i, y, clip_embeds, control_latents, None, partial_unianim_data, audio_proj, control_camera_latents, add_cond,
+                 cache_state=self.cache_state, multitalk_audio_embeds=audio_embs, fantasy_portrait_input=partial_fantasy_portrait_input,
+                 humo_image_cond=partial_humo_cond_input, humo_image_cond_neg=partial_humo_cond_neg_input, humo_audio=partial_humo_audio, humo_audio_neg=partial_humo_audio_neg,
+-                uni3c_data = uni3c_data)
++                uni3c_data = uni3c_data, ref_target_masks_window=window_ref_masks)
+ 
+             if callback is not None:
+                 callback_latent = (latent_model_input.to(device) - noise_pred.to(device) * timestep.to(device) / 1000).detach().permute(1,0,2,3)
+@@ -523,6 +600,11 @@ def multitalk_loop(self, **kwargs):
+         else:
+             cond_image = cond_
+ 
++        # хвост латента этого окна — контекст стыка без decode->encode (IT_MOTION_SOURCE="prev_latent")
++        if MOTION_FRAME_SOURCE == "prev_latent":
++            _tail_lat = int(1 + (cur_motion_frames_num - 1) // 4)
++            prev_window_latent_tail = latent[:, -_tail_lat:].detach().clone()
++
+         del videos, latent
+ 
+         # Repeat audio emb
+diff --git a/multitalk/nodes.py b/multitalk/nodes.py
+index 8360656..b26236c 100644
+--- a/multitalk/nodes.py
++++ b/multitalk/nodes.py
+@@ -151,7 +151,6 @@ class MultiTalkWav2VecEmbeds:
+     def INPUT_TYPES(s):
+         return {"required": {
+             "wav2vec_model": ("WAV2VECMODEL",),
+-            "audio_1": ("AUDIO",),
+             "normalize_loudness": ("BOOLEAN", {"default": True, "tooltip": "Normalize the audio loudness to -23 LUFS"}),
+             "num_frames": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 1, "tooltip": "The total frame count to generate."}),
+             "fps": ("FLOAT", {"default": 25.0, "min": 1.0, "max": 60.0, "step": 0.1}),
+@@ -160,10 +159,16 @@ class MultiTalkWav2VecEmbeds:
+             "multi_audio_type": (["para", "add"], {"default": "para", "tooltip": "'para' overlay speakers in parallel, 'add' concatenate sequentially"}),
+         },
+             "optional" : {
++                "audio_1": ("AUDIO",),
+                 "audio_2": ("AUDIO",),
+                 "audio_3": ("AUDIO",),
+                 "audio_4": ("AUDIO",),
+                 "ref_target_masks": ("MASK", {"tooltip": "Per-speaker semantic mask(s) in pixel space. Supply one mask per speaker (plus optional background) to guide mouth assignment"}),
++                "ref_target_masks_video": ("MASK", {"tooltip": "PER-FRAME target mask sequence [T,H,W] (e.g. SAM tracking of the speaker). When set, InfiniteTalk windows pick the mask aligned to each window's frame so targeting follows a moving subject/camera across windows. Speaker class 0 = this mask, class 1 = its inverse (background/silence)."}),
++                "ref_target_masks_video_2": ("MASK", {"tooltip": "PER-FRAME mask for speaker class 1 (N-class per-window). Provide with ref_target_masks_video(=class 0) and matching audio_2 to give a non-target person their OWN silence anchor across windows (no auto-inverse)."}),
++                "ref_target_masks_video_3": ("MASK", {"tooltip": "PER-FRAME mask for speaker class 2 (N-class per-window). Pair with audio_3."}),
++                "ref_target_masks_video_4": ("MASK", {"tooltip": "PER-FRAME mask for speaker class 3 (N-class per-window). Pair with audio_4."}),
++                "audio_token_gate": ("BOOLEAN", {"default": False, "tooltip": "Yong single-target gate: hard-zero audio output OUTSIDE the target mask (class 0) AFTER cross-attention. Only the class-0 speaker moves; all other people/background get exactly zero audio drive regardless of looks. With this ON you only need ONE target mask (ref_target_masks_video) + one voice audio (human_num>=1); no per-person silence anchors. Crank audio_scale freely without leaking to neighbors."}),
+                 "add_noise_floor": ("BOOLEAN", {"default": False, "tooltip": "Add a low-level noise floor to the audio to reduce silent gaps"}),
+                 "smooth_transients": ("BOOLEAN", {"default": False, "tooltip": "Apply a low-pass filter to the audio to smooth out transients"}),
+             }
+@@ -174,8 +179,9 @@ class MultiTalkWav2VecEmbeds:
+     FUNCTION = "process"
+     CATEGORY = "WanVideoWrapper"
+ 
+-    def process(self, wav2vec_model, normalize_loudness, fps, num_frames, audio_1, audio_scale, audio_cfg_scale, multi_audio_type, audio_2=None, audio_3=None, audio_4=None,
+-                ref_target_masks=None, add_noise_floor=False, smooth_transients=False):
++    def process(self, wav2vec_model, normalize_loudness, fps, num_frames, audio_scale, audio_cfg_scale, multi_audio_type, audio_1=None, audio=None, audio_2=None, audio_3=None, audio_4=None,
++                ref_target_masks=None, ref_target_masks_video=None, ref_target_masks_video_2=None, ref_target_masks_video_3=None, ref_target_masks_video_4=None, audio_token_gate=False, add_noise_floor=False, smooth_transients=False):
++        audio_1 = audio_1 or audio
+         model_type = wav2vec_model["model_type"]
+         if not "tencent" in model_type.lower():
+             raise ValueError("Only tencent wav2vec2 models supported by MultiTalk")
+@@ -292,11 +298,27 @@ class MultiTalkWav2VecEmbeds:
+         if len(multitalk_audio_features) == 0:
+             raise RuntimeError("No valid audio embeddings extracted, please check inputs")
+ 
++        # N-class per-window: if extra mask-videos provided, stack into [N,T,H,W] (explicit classes, no auto-inverse).
++        # Class order must match audio order: class k <-> audio_(k+1).
++        _mv_list = [m for m in (ref_target_masks_video, ref_target_masks_video_2, ref_target_masks_video_3, ref_target_masks_video_4) if m is not None]
++        ref_target_masks_video_multi = None
++        if len(_mv_list) >= 2:
++            _norm = []
++            for m in _mv_list:
++                if m.dim() == 4:
++                    m = m.squeeze(1) if m.shape[1] == 1 else m.squeeze(-1)
++                _norm.append(m)  # [T,H,W]
++            _Tmin = min(m.shape[0] for m in _norm)
++            ref_target_masks_video_multi = torch.stack([m[:_Tmin] for m in _norm], dim=0)  # [N,T,H,W]
++
+         multitalk_embeds = {
+             "audio_features": multitalk_audio_features,
+             "audio_scale": audio_scale,
+             "audio_cfg_scale": audio_cfg_scale,
+-            "ref_target_masks": ref_target_masks
++            "ref_target_masks": ref_target_masks,
++            "ref_target_masks_video": ref_target_masks_video,  # per-frame [T,H,W] target seq for per-window targeting (InfiniteTalk)
++            "ref_target_masks_video_multi": ref_target_masks_video_multi,  # [N,T,H,W] explicit N-class per-window (no auto-inverse)
++            "audio_token_gate": audio_token_gate  # Yong single-target gate: zero audio outside class-0 mask after cross-attn
+         }
+ 
+         if len(audio_outputs) == 1: # single speaker
+diff --git a/nodes_sampler.py b/nodes_sampler.py
+index dfe17ad..8f915f4 100644
+--- a/nodes_sampler.py
++++ b/nodes_sampler.py
+@@ -1168,7 +1168,8 @@ class WanVideoSampler:
+                              add_cond=None, cache_state=None, context_window=None, multitalk_audio_embeds=None, fantasy_portrait_input=None, reverse_time=False,
+                              mtv_motion_tokens=None, s2v_audio_input=None, s2v_ref_motion=None, s2v_motion_frames=[1, 0], s2v_pose=None,
+                              humo_image_cond=None, humo_image_cond_neg=None, humo_audio=None, humo_audio_neg=None, wananim_pose_latents=None,
+-                             wananim_face_pixels=None, uni3c_data=None, latent_model_input_ovi=None, flashvsr_LQ_latent=None,):
++                             wananim_face_pixels=None, uni3c_data=None, latent_model_input_ovi=None, flashvsr_LQ_latent=None,
++                             ref_target_masks_window=None,):
+             nonlocal transformer
+             nonlocal audio_cfg_scale
+ 
+@@ -1453,7 +1454,7 @@ class WanVideoSampler:
+                     "nag_params": text_embeds.get("nag_params", {}), # normalized attention guidance
+                     "nag_context": text_embeds.get("nag_prompt_embeds", None), # normalized attention guidance context
+                     "multitalk_audio": multitalk_audio_input, # Multi/InfiniteTalk audio input
+-                    "ref_target_masks": ref_target_masks if multitalk_audio_embeds is not None else None, # Multi/InfiniteTalk reference target masks
++                    "ref_target_masks": (ref_target_masks_window if ref_target_masks_window is not None else ref_target_masks) if multitalk_audio_embeds is not None else None, # Multi/InfiniteTalk reference target masks (per-window override from loop when provided)
+                     "inner_t": [shot_len] if shot_len else None, # inner timestep for EchoShot
+                     "standin_input": standin_input, # Stand-in reference input
+                     "fantasy_portrait_input": fantasy_portrait_input, # Fantasy portrait input
+diff --git a/wanvideo/modules/model.py b/wanvideo/modules/model.py
+index 48d1b07..fc88061 100644
+--- a/wanvideo/modules/model.py
++++ b/wanvideo/modules/model.py
+@@ -1011,7 +1011,7 @@ class WanAttentionBlock(nn.Module):
+         original_seq_len=None,
+         enhance_enabled=False, #feta
+         nag_params={}, nag_context=None, #normalized attention guidance
+-        multitalk_audio_embedding=None, ref_target_masks=None, human_num=0, #multitalk
++        multitalk_audio_embedding=None, ref_target_masks=None, ref_target_masks_perframe=None, human_num=0, #multitalk
+         inner_t=None, inner_c=None, cross_freqs=None, #echoshot
+         x_ip=None, e_ip=None, freqs_ip=None, ip_scale=1.0, #stand-in
+         adapter_proj=None, #fantasyportrait
+@@ -1345,6 +1345,26 @@ class WanAttentionBlock(nn.Module):
+                     else:
+                         x_audio = self.audio_cross_attn(self.norm_x(x.to(self.norm_x.weight.dtype)).to(input_dtype), encoder_hidden_states=multitalk_audio_embedding,
+                                                     shape=grid_sizes[0], x_ref_attn_map=x_ref_attn_map, human_num=human_num)
++                    # Yong single-target token gate: hard-zero audio output outside the target mask (class 0).
++                    # Non-target tokens (other people / background) get exactly zero audio drive, regardless of appearance similarity.
++                    if getattr(self, "audio_token_gate", False) and ref_target_masks is not None:
++                        if ref_target_masks_perframe is not None:
++                            # per-frame gate: target mask moves across the window's frames
++                            _m = ref_target_masks_perframe[0]            # [T, S] target class (class 0)
++                            _T, _S = _m.shape[0], _m.shape[1]
++                            if _S > 0 and x_audio.shape[1] % _S == 0:
++                                _rep = x_audio.shape[1] // _S            # latent temporal frames in this window
++                                if _T != _rep:
++                                    _idx = (torch.arange(_rep, device=_m.device).float() * (_T / _rep)).long().clamp(max=_T - 1)
++                                    _m = _m.index_select(0, _idx)        # [_rep, S]
++                                _full = _m.reshape(-1).to(x_audio.dtype)  # [_rep*S] frame-major (frame0 spatial, frame1 spatial, ...)
++                                x_audio = x_audio * _full.view(1, -1, 1)
++                        else:
++                            _tgt = ref_target_masks[0].reshape(-1).to(x_audio.dtype)  # [S] token mask of target (class 0)
++                            _S = _tgt.shape[0]
++                            if _S > 0 and x_audio.shape[1] % _S == 0:
++                                _rep = x_audio.shape[1] // _S
++                                x_audio = x_audio * _tgt.repeat(_rep).view(1, -1, 1)
+                     x.add_(x_audio, alpha=audio_scale)
+                     del x_audio
+ 
+@@ -2955,13 +2975,26 @@ class WanModel(torch.nn.Module):
+ 
+         # convert ref_target_masks to token_ref_target_masks
+         token_ref_target_masks = None
++        token_ref_target_masks_perframe = None  # [classes, T_tok, S] per-frame (moving mask within a window)
+         if ref_target_masks is not None:
+-            ref_target_masks = ref_target_masks.unsqueeze(0).to(torch.float32) 
+-            token_ref_target_masks = nn.functional.interpolate(ref_target_masks, size=(H // 2, W // 2), mode='nearest') 
+-            token_ref_target_masks = token_ref_target_masks.squeeze(0)
+-            token_ref_target_masks = (token_ref_target_masks > 0)
+-            token_ref_target_masks = token_ref_target_masks.view(token_ref_target_masks.shape[0], -1) 
+-            token_ref_target_masks = token_ref_target_masks.to(device, self.base_dtype)
++            if ref_target_masks.dim() == 4:
++                # per-frame mask sequence [classes, T, H, W] -> [classes, T, S] (+ frame-0 spatial for attention path)
++                _c, _t = ref_target_masks.shape[0], ref_target_masks.shape[1]
++                _flat = ref_target_masks.to(torch.float32).reshape(_c * _t, 1, ref_target_masks.shape[2], ref_target_masks.shape[3])
++                # area downsample + coverage threshold: a token turns ON only if it is mostly INSIDE the head.
++                # The old 'nearest'+'>0' dilated the mask on the 16x downscale to token space, so the speaker's
++                # head bled onto neighbours standing close (the 3+ "everyone talks" leak). >=0.5 keeps a 1-token buffer.
++                _flat = nn.functional.interpolate(_flat, size=(H // 2, W // 2), mode='area')
++                _flat = (_flat >= 0.5).view(_c, _t, -1).to(device, self.base_dtype)
++                token_ref_target_masks_perframe = _flat                 # [classes, T, S]
++                token_ref_target_masks = _flat[:, 0]                    # [classes, S] (window's first frame; == legacy single-frame behavior)
++            else:
++                ref_target_masks = ref_target_masks.unsqueeze(0).to(torch.float32)
++                token_ref_target_masks = nn.functional.interpolate(ref_target_masks, size=(H // 2, W // 2), mode='area')
++                token_ref_target_masks = token_ref_target_masks.squeeze(0)
++                token_ref_target_masks = (token_ref_target_masks >= 0.5)
++                token_ref_target_masks = token_ref_target_masks.view(token_ref_target_masks.shape[0], -1)
++                token_ref_target_masks = token_ref_target_masks.to(device, self.base_dtype)
+ 
+         humo_audio_input = None
+         if humo_audio is not None:
+@@ -3132,6 +3165,7 @@ class WanModel(torch.nn.Module):
+                 nag_context=nag_context if not is_uncond else None,
+                 multitalk_audio_embedding=multitalk_audio_embedding if multitalk_audio is not None else None,
+                 ref_target_masks=token_ref_target_masks if multitalk_audio is not None else None,
++                ref_target_masks_perframe=token_ref_target_masks_perframe if multitalk_audio is not None else None,
+                 human_num=human_num if multitalk_audio is not None else 0,
+                 inner_t=inner_t, inner_c=inner_c,
+                 cross_freqs=self.cross_freqs if inner_t is not None and not is_uncond else None,
+diff --git a/wanvideo/schedulers/__init__.py b/wanvideo/schedulers/__init__.py
+index b5d6c62..63cee70 100644
+--- a/wanvideo/schedulers/__init__.py
++++ b/wanvideo/schedulers/__init__.py
+@@ -69,7 +69,7 @@ def get_scheduler(scheduler, steps, start_step, end_step, shift, device, transfo
+             sigmas = torch.flip(distill_indices, [0])[inference_indices].float() / 1000
+             sample_scheduler.set_timesteps(steps, device=device, sigmas=sigmas)
+         else:
+-            sample_scheduler = FlowMatchEulerDiscreteScheduler(shift=shift, use_beta_sigmas=(scheduler == 'euler/beta'))
++            sample_scheduler = FlowMatchEulerDiscreteScheduler(shift=shift)
+             if sigmas is None:
+                 sample_scheduler.set_timesteps(steps, device=device)
+             else:
+-- 
+2.34.1
+

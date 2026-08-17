@@ -1,0 +1,2 @@
+Cell 6 (lLrJudBBwQBh) — "3.1 Processing Settings" — добавил параметр mask_blur = 3 в настройки и переменную MASK_BLUR
+Cell 10 (wTZF94S-H9Ab) — "Generate Video" — добавил патч api_wf["245"]["inputs"]["amount"] = MASK_BLUR

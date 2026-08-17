@@ -1,0 +1,61 @@
+<meta charset="utf-8">
+<title>Body-box picker</title>
+<style>
+  body{font-family:system-ui,Arial;margin:16px;background:#111;color:#eee}
+  #wrap{position:relative;display:inline-block;border:1px solid #444}
+  canvas{display:block;max-width:100%;cursor:crosshair}
+  .row{margin:10px 0}
+  button{padding:6px 12px;margin-right:8px;cursor:pointer}
+  #out{white-space:pre;background:#000;padding:10px;border:1px solid #333;min-height:1.5em}
+  input[type=file]{color:#eee}
+  .hint{color:#888;font-size:13px}
+</style>
+
+<h3>Body-box picker (по Йонгу — прямоугольник по всему телу)</h3>
+<div class="row">
+  <input type="file" id="file" accept="image/*">
+  <span class="hint">Открой кадр (kf_000 / kf_075 / kf_124), протяни прямоугольник по всему телу говорящего.</span>
+</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div class="row">
+  <button id="copy">Копировать координаты</button>
+  <span class="hint">Формат: x1,y1,x2,y2 в пикселях оригинала</span>
+</div>
+<div id="out">—</div>
+
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),out=document.getElementById('out');
+let img=new Image(),scale=1,drag=null,box=null;
+
+document.getElementById('file').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const name=f.name;
+  img.onload=()=>{
+    // масштабируем canvas под экран, но координаты считаем в пикселях оригинала
+    const maxW=Math.min(img.naturalWidth,1100);
+    scale=maxW/img.naturalWidth;
+    cv.width=img.naturalWidth; cv.height=img.naturalHeight;
+    cv.style.width=maxW+'px';
+    redraw(); box=null; out.textContent='файл: '+name+'  ('+img.naturalWidth+'×'+img.naturalHeight+')';
+  };
+  img.src=URL.createObjectURL(f);
+};
+
+function pos(e){
+  const r=cv.getBoundingClientRect();
+  return {x:Math.round((e.clientX-r.left)/scale), y:Math.round((e.clientY-r.top)/scale)};
+}
+cv.onmousedown=e=>{drag=pos(e);box=null;};
+cv.onmousemove=e=>{ if(!drag)return; const p=pos(e); box=norm(drag,p); redraw(); };
+window.onmouseup=e=>{ if(!drag)return; const p=pos(e); box=norm(drag,p); drag=null; redraw(); show(); };
+
+function norm(a,b){return {x1:Math.min(a.x,b.x),y1:Math.min(a.y,b.y),x2:Math.max(a.x,b.x),y2:Math.max(a.y,b.y)};}
+function redraw(){
+  ctx.drawImage(img,0,0);
+  if(box){ ctx.lineWidth=Math.max(2,img.naturalWidth/300); ctx.strokeStyle='#0f0';
+    ctx.strokeRect(box.x1,box.y1,box.x2-box.x1,box.y2-box.y1);
+    ctx.fillStyle='rgba(0,255,0,.15)'; ctx.fillRect(box.x1,box.y1,box.x2-box.x1,box.y2-box.y1);}
+}
+function show(){ if(box) out.textContent=`${box.x1},${box.y1},${box.x2},${box.y2}`; }
+document.getElementById('copy').onclick=()=>{ if(box) navigator.clipboard.writeText(`${box.x1},${box.y1},${box.x2},${box.y2}`); };
+</script>

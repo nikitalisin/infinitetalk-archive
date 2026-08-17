@@ -1,0 +1,12 @@
+{
+  "api_key": "PASTE_YOUR_KEY_HERE",
+  "base_url": "https://www.runninghub.ai",
+  "workflow_id": "2080976935559159810",
+  "nodes": {
+    "coords":       {"nodeId": 0, "fieldName": "string"},
+    "video":        {"nodeId": 0, "fieldName": "video"},
+    "audio":        {"nodeId": 0, "fieldName": "audio"},
+    "shape_width":  {"nodeId": 0, "fieldName": "shape_width"},
+    "shape_height": {"nodeId": 0, "fieldName": "shape_height"}
+  }
+}

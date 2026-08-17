@@ -1,0 +1,5 @@
+f78d732 InfiniteTalk: prev_latent window seams + per-window ref_target_masks
+86ad93d Merge pull request #1840 from little6neko/main
+309491b Merge pull request #1908 from jjdejong/patch-1
+06122f1 Rope offset should be disabled by default
+5d36631 I2V cross_attn fixes

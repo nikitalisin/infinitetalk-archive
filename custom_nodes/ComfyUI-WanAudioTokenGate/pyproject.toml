@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-wanaudiotokengate"
+description = "Single-target lip-sync for MultiTalk/InfiniteTalk: the masked person hears the voice, everyone else hears silence. One voice, one mask, no silence tracks to wire up."
+version = "2.0.0"
+license = { text = "MIT" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/nikitalisin/ComfyUI-WanAudioTokenGate"
+
+[tool.comfy]
+PublisherId = ""
+DisplayName = "WanVideo Audio Token Gate"
+Icon = ""
